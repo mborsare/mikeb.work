@@ -2399,8 +2399,10 @@ body>.ledger-toolbar .wordmark-satellites:not(:has(#ledger-actions-pin:checked))
     if(busy)return;
     // Preview data stays separate from imported files and browser persistence.
     showingSample=true;data=E.materialize([sampleLedgerFile()]);selectedAccounts=null;
+    data.records=data.records.filter(row=>row.type!=='campaign'||E.tradePath(row));
+    const trades=data.records.filter(row=>row.type==='campaign'),accounts=new Set(trades.map(accountKey));
     timeStart=0;timeEnd=1440;accountMarkers.clear();syncTimeWindow();populate();
-    setMessage('Sample data · December 4, 2026 session · 50 trades across 3 accounts. Add files to view your ledger.');
+    setMessage(`Sample data · December 4, 2026 session · ${trades.length} trades across ${accounts.size} accounts. Add files to view your ledger.`);
   }
   // Large JSONL ledgers belong in IndexedDB; keep old localStorage imports readable.
   function ledgerFilesTransaction(mode,operation){
