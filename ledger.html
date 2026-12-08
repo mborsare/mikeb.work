@@ -765,7 +765,7 @@ body.compact-records #record-labels .record-labels-body{row-gap:.5ch}
 .ledger-toolbar .wordmark-satellites .header-actions>button{flex:0 0 auto;width:max-content;min-width:0;max-width:none}
 #tiny-elvis{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 #tiny-elvis.is-elvis-dragging{cursor:grabbing}
-#tiny-elvis.flinging{will-change:left,top,rotate}
+#tiny-elvis:is(.walking,.flinging,.is-elvis-dragging){will-change:translate,rotate}
 
 .ledger-toolbar .header-actions .ledger-home{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:max-content;min-height:0;padding:.3rem .55rem;border:.12em solid currentColor;border-radius:.8em;background:transparent;box-shadow:none;color:var(--seal);font:inherit;line-height:1.25;white-space:nowrap;text-decoration:none}
 .ledger-toolbar .header-actions .ledger-home:hover,.ledger-toolbar .header-actions .ledger-home:focus-visible{background:color-mix(in srgb,var(--seal) 12%,transparent);filter:brightness(1.25)}
@@ -813,6 +813,11 @@ body:not(.event-charts-hidden) .trade-list>li>.trade-record.has-event-chart{min-
 .chart-playhead{display:grid;place-items:center;width:1.4em;height:1.4em;border:0;border-radius:0;background:none;font-size:20px!important;line-height:1;transform:translate(-50%,-50%)}
 .detail-trade-path .chart-playhead{width:1.4em;height:1.4em;font-size:24px!important}
 .chart-playhead::first-letter{font-size:inherit!important}
+.chart-execution{width:7px;height:7px;pointer-events:auto;z-index:2}
+.chart-execution.execution-press{display:grid;place-items:center;width:1.1em;height:1.1em;border:0;border-radius:0;background:none;font-size:18px!important;line-height:1}
+.chart-execution.execution-press::first-letter{font-size:inherit!important}
+.trade-execution-sequence{display:flex;flex-wrap:wrap;gap:.4ch 2ch;list-style:none;margin:1ch 0;padding:0;color:var(--muted);font-size:12px}
+.trade-execution-sequence li{margin:0}
 
 .record-values [data-field="netPnl"] dd,
 .record-values [data-field="netPnl"] dd *,
@@ -828,6 +833,7 @@ body:not(.event-charts-hidden) .trade-list>li>.trade-record.has-event-chart{min-
 .detail-trade-path .replay-metrics{width:100%;flex-wrap:nowrap;align-items:stretch}
 .detail-trade-path .replay-stat{flex:1 1 0;min-width:0;justify-content:center;align-content:center;flex-wrap:wrap;text-align:center}
 .detail-trade-path .replay-stat dt,.detail-trade-path .replay-stat dd{min-width:0;max-width:100%;text-align:center;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:600px){.detail-trade-path .replay-stat:is([data-replay-metric="mfeR"],[data-replay-metric="nowR"],[data-replay-metric="maeR"]),.detail-trade-path .replay-stat:is([data-replay-metric="mfeR"],[data-replay-metric="nowR"],[data-replay-metric="maeR"]) *{font-size:calc(var(--ledger-type) * 1.5)!important}}
 
 .replay-stat[data-value-state="positive"] dt{color:var(--gain,var(--green))}
 .replay-stat[data-value-state="negative"] dt{color:var(--loss,var(--red))}
@@ -1677,7 +1683,7 @@ body>.ledger-toolbar .wordmark-satellites:not(:has(#ledger-actions-pin:checked))
   let sortKey='time',sortDirection=1,totalsExpanded=true,saveTimer=0,chartSerial=0;
   const chartHovers=new WeakMap(),chartPlayheads=new WeakMap(),eventNumbers=new Map(),stampAngles=new WeakMap(),accountMarkers=new Map();
   let metricsExpanded=false,eventChartsVisible=true,detailOrigin=null,restoreReady=Promise.resolve(),lastFileSave=0;
-  let timeStart=0,timeEnd=1440,timelineStart=0,timelineEnd=1440,timeRender=0,timelineRows=[];
+  let timeStart=0,timeEnd=1440,timelineStart=0,timelineEnd=1440,timelineViewStart=0,timelineViewEnd=1440,timeRender=0,timelineRows=[];
   const minuteCache=new WeakMap();
   const timeFormatters=new Map();
   function minuteOfDay(row){
@@ -1703,16 +1709,17 @@ body>.ledger-toolbar .wordmark-satellites:not(:has(#ledger-actions-pin:checked))
     timelineStart=start;timelineEnd=end;
     if(fullSpan||timeEnd<=start||timeStart>=end){timeStart=start;timeEnd=end;}
     else{timeStart=Math.max(start,timeStart);timeEnd=Math.min(end,timeEnd);}
-    for(const id of ['time-start','time-end']){$(id).min=start;$(id).max=end;}
+    timelineViewStart=timeStart;timelineViewEnd=timeEnd;
+    for(const id of ['time-start','time-end']){$(id).min=timelineViewStart;$(id).max=timelineViewEnd;}
     $('time-filter').dataset.domainStart=start;$('time-filter').dataset.domainEnd=end;
-    document.querySelector('.time-ticks').replaceChildren(...Array.from({length:5},(_,i)=>el('span',clockText(Math.round(start+(end-start)*i/4)))));
+    document.querySelector('.time-ticks').replaceChildren(...Array.from({length:5},(_,i)=>el('span',clockText(Math.round(timelineViewStart+(timelineViewEnd-timelineViewStart)*i/4)))));
     syncTimeWindow();
   }
   function syncTimeWindow(){
     $('time-start').value=timeStart;$('time-end').value=timeEnd;
     $('time-start').setAttribute('aria-valuetext',clockText(timeStart));$('time-end').setAttribute('aria-valuetext',clockText(timeEnd));
     $('time-window').textContent=clockText(timeStart)+' – '+clockText(timeEnd);
-    $('time-filter').style.setProperty('--time-from',((timeStart-timelineStart)/(timelineEnd-timelineStart)*100)+'%');$('time-filter').style.setProperty('--time-to',((timeEnd-timelineStart)/(timelineEnd-timelineStart)*100)+'%');
+    $('time-filter').style.setProperty('--time-from',((timeStart-timelineViewStart)/(timelineViewEnd-timelineViewStart)*100)+'%');$('time-filter').style.setProperty('--time-to',((timeEnd-timelineViewStart)/(timelineViewEnd-timelineViewStart)*100)+'%');
   }
   // Preview is constant-cost. Rebuild records only after the user commits.
   function commitTimeWindow(){
@@ -1734,14 +1741,14 @@ body>.ledger-toolbar .wordmark-satellites:not(:has(#ledger-actions-pin:checked))
     const backward=['ArrowLeft','ArrowDown','PageDown'].includes(event.key),forward=['ArrowRight','ArrowUp','PageUp'].includes(event.key);
     if(!backward&&!forward&&event.key!=='Home'&&event.key!=='End')return;
     event.preventDefault();const step=event.shiftKey||event.key.startsWith('Page')?15:1,current=id==='time-start'?timeStart:timeEnd;
-    const value=event.key==='Home'?timelineStart:event.key==='End'?timelineEnd:current+(backward?-step:step);
-    if(id==='time-start')timeStart=Math.max(timelineStart,Math.min(timeEnd-1,value));else timeEnd=Math.min(timelineEnd,Math.max(timeStart+1,value));
+    const value=event.key==='Home'?timelineViewStart:event.key==='End'?timelineViewEnd:current+(backward?-step:step);
+    if(id==='time-start')timeStart=Math.max(timelineViewStart,Math.min(timeEnd-1,value));else timeEnd=Math.min(timelineViewEnd,Math.max(timeStart+1,value));
     previewTimeWindow();commitTimeWindow();
   });
   $('time-reset').addEventListener('click',()=>{timeStart=timelineStart;timeEnd=timelineEnd;commitTimeWindow();});
   const timeRange=document.querySelector('.time-range');
   let railDrag=null;
-  function railMinute(event){const rail=document.querySelector('.time-rail').getBoundingClientRect();return Math.max(timelineStart,Math.min(timelineEnd,timelineStart+(event.clientX-rail.left)/Math.max(1,rail.width)*(timelineEnd-timelineStart)));}
+  function railMinute(event){const rail=document.querySelector('.time-rail').getBoundingClientRect();return Math.max(timelineViewStart,Math.min(timelineViewEnd,timelineViewStart+(event.clientX-rail.left)/Math.max(1,rail.width)*(timelineViewEnd-timelineViewStart)));}
   function moveRail(event){const minute=railMinute(event);if(railDrag.id==='time-start')timeStart=Math.min(minute,timeEnd-1);else timeEnd=Math.max(minute,timeStart+1);previewTimeWindow();}
   timeRange.addEventListener('pointerdown',event=>{
     if(event.target.matches('input')||event.button!==0)return;
@@ -1885,6 +1892,9 @@ body>.ledger-toolbar .wordmark-satellites:not(:has(#ledger-actions-pin:checked))
   window.addEventListener('blur',hidePeek);
 
   const durationReplays=new Map(),nearbyReplays=new Set();
+  const replayPlotPositions=new WeakMap(),replayPlotResize=new ResizeObserver(entries=>{
+    for(const entry of entries)replayPlotPositions.get(entry.target)?.(entry.contentRect);
+  });
   const replayViewport=new IntersectionObserver(entries=>{
     for(const entry of entries){
       const state=durationReplays.get(entry.target);if(!state)continue;
@@ -1899,6 +1909,7 @@ body>.ledger-toolbar .wordmark-satellites:not(:has(#ledger-actions-pin:checked))
     replayViewport.observe(svg);
   }
   function discardDurationReplay(svg,state){
+    if(state.plot)replayPlotResize.unobserve(state.plot);
     state.animation?.cancel();replayViewport.unobserve(svg);nearbyReplays.delete(svg);durationReplays.delete(svg);
   }
   function replayViewActive(state){
@@ -1976,7 +1987,8 @@ body>.ledger-toolbar .wordmark-satellites:not(:has(#ledger-actions-pin:checked))
       if(!svg.isConnected){discardDurationReplay(svg,state);controlsChanged=true;continue;}
       if(!replayViewActive(state))continue;
       const progress=state.fullShown?1:state.animation?Math.max(0,Math.min(1,(state.animation.currentTime||0)/state.duration)):state.progress;
-      state.progress=progress;state.update?.(progress);
+      state.progress=progress;
+      if(state.renderedProgress!==progress){state.update?.(progress);state.renderedProgress=progress;}
       const ended=replayEnded(state);
       if(state.reportedEnded!==ended){state.reportedEnded=ended;controlsChanged=true;}
       if(!replaysPaused&&state.animation&&!ended)running=true;
@@ -2019,7 +2031,7 @@ body>.ledger-toolbar .wordmark-satellites:not(:has(#ledger-actions-pin:checked))
       if(state.animation){state.animation.pause();state.animation.currentTime=time;}
     }
   }
-  function chart(samples,{full=false,stepped=false,row=null,label='Net during trade',dayTimeline=false,stamps=[]}={}){
+  function chart(samples,{full=false,stepped=false,row=null,executions=[],label='Net during trade',dayTimeline=false,stamps=[]}={}){
     const width=1000,height=full?160:stepped?72:36,pad=5,start=samples[0][0],end=samples[samples.length-1][0];
     let low=0,high=0;for(const [,net] of samples){low=Math.min(low,net);high=Math.max(high,net);}if(low===high){low-=1;high+=1;}
     const xPad=dayTimeline?0:pad,formatTime=time=>dayTimeline?clockText(time):dateText(time,row);
@@ -2057,9 +2069,28 @@ body>.ledger-toolbar .wordmark-satellites:not(:has(#ledger-actions-pin:checked))
     if(samples.every(([,net])=>net===0))svg.append(svgEl('path',{d:path,class:'sparkline-line positive'}));
     else for(const [suffix,color] of [['gain','positive'],['loss','negative']])svg.append(svgEl('path',{d:path,class:'sparkline-line '+color,'clip-path':`url(#${id}-${suffix})`}));
     const dot=el('span',undefined,'chart-point chart-inspection');dot.hidden=true;dot.setAttribute('aria-hidden','true');plot.append(dot);
-    function placePoint(node,time,net){
-      node.style.left=(x(time)/width*100)+'%';node.style.top=(y(net)/height*100)+'%';
+    let plotBox=null,lastPlayhead=null;
+    function placePoint(node,time,net,moving=false){
+      if(moving){
+        lastPlayhead={node,time,net};
+        if(plotBox){
+          node.style.left='0px';node.style.top='0px';
+          node.style.translate=(x(time)/width*plotBox.width)+'px '+(y(net)/height*plotBox.height)+'px';
+        }else{node.style.left=(x(time)/width*100)+'%';node.style.top=(y(net)/height*100)+'%';}
+      }else{node.style.left=(x(time)/width*100)+'%';node.style.top=(y(net)/height*100)+'%';}
       node.classList.toggle('negative',net<0);node.classList.toggle('positive',net>=0);
+    }
+    const executionNodes=[];
+    if(executions.length){
+      const read=E.createReplayMetrics(samples);
+      for(const execution of executions){
+        const progress=end===start?0:(execution.time-start)/(end-start);
+        if(progress<0||progress>1)continue;
+        const mark=el('span',execution.press?'🐰':'', 'chart-point chart-execution'+(execution.press?' execution-press':''));
+        mark.setAttribute('role','img');mark.setAttribute('aria-label',execution.label);mark.dataset.help=execution.label;
+        placePoint(mark,execution.time,read(progress).net);plot.append(mark);
+        executionNodes.push({mark,progress:.005+.99*progress});
+      }
     }
     if(row&&!stepped){
       const playhead=el('span',undefined,'chart-point chart-playhead'),glyph=el('span','🐇','playhead-glyph');
@@ -2067,10 +2098,21 @@ body>.ledger-toolbar .wordmark-satellites:not(:has(#ledger-actions-pin:checked))
       const current=el('span',undefined,'playhead-value');playhead.append(current);
       plot.append(playhead);
       chartPlayheads.set(frame,stats=>{
-        placePoint(playhead,stats.time,stats.net);
+        placePoint(playhead,stats.time,stats.net,true);
+        const progress=end===start?1:.005+.99*(stats.time-start)/(end-start);
+        for(const execution of executionNodes){
+          const hidden=execution.progress>progress+1e-9;
+          if(execution.mark.hidden!==hidden)execution.mark.hidden=hidden;
+        }
         const text=cash(stats.nowR)+'r';if(current.textContent!==text)current.textContent=text;
       });
-      placePoint(playhead,start,samples[0][1]);
+      placePoint(playhead,start,samples[0][1],true);
+      const state=durationReplays.get(svg);
+      if(state){
+        state.plot=plot;
+        replayPlotPositions.set(plot,box=>{plotBox=box;if(lastPlayhead)placePoint(lastPlayhead.node,lastPlayhead.time,lastPlayhead.net,true);});
+        replayPlotResize.observe(plot);
+      }
     }
     let active=samples.length-1;
     function inspect(index){
@@ -2093,12 +2135,38 @@ body>.ledger-toolbar .wordmark-satellites:not(:has(#ledger-actions-pin:checked))
     });
     svg.addEventListener('blur',()=>{if(peekOwner===svg)hidePeek();});return frame;
   }
+  // Index entry fills once per materialized ledger, rather than scanning it per chart/frame.
+  let executionData=null,executionEntries=new Map();
+  function tradeExecutions(row){
+    if(executionData!==data){
+      executionData=data;executionEntries=new Map();
+      for(const lot of data.records){
+        if(lot.type!=='lot_trade'||!lot.campaignId||!numeric(lot.entryTime))continue;
+        const key=JSON.stringify([lot.scope,lot.campaignId]);
+        if(!executionEntries.has(key))executionEntries.set(key,new Map());
+        const entries=executionEntries.get(key),id=lot.entryFillId||JSON.stringify([lot.entryTime,lot.entryPrice]);
+        const entry=entries.get(id);
+        if(entry)entry.quantity+=numeric(lot.quantity)?lot.quantity:0;
+        else entries.set(id,{time:lot.entryTime,quantity:numeric(lot.quantity)?lot.quantity:0});
+      }
+    }
+    const entries=Array.from(executionEntries.get(JSON.stringify([row.scope,row.id]))?.values()||[]).sort((a,b)=>a.time-b.time);
+    const executions=entries.map((entry,index)=>({...entry,press:index>0,label:(index?'Press '+index:'Open')+' +'+numberFormat.format(entry.quantity)+' · '+dateText(entry.time,row)}));
+    if(numeric(row.exitTime))executions.push({time:row.exitTime,press:false,label:'Outcome '+cash(row.netPnl)+' · '+dateText(row.exitTime,row)});
+    return executions;
+  }
   function tradeFigure(row,full=false){
     const figure=el('figure',undefined,full?'detail-trade-path':'trade-path-preview'),caption=el('figcaption');caption.append(el('span',full?'Trade replay':'Path'));
     if(full)caption.append(el('span',cash(row.netPnl),'trade-replay-net'+(numeric(row.netPnl)?(row.netPnl<0?' negative':' positive'):'')));figure.append(caption);
     const samples=E.tradePath(row);
     if(samples){
-      const frame=chart(samples,{full,row});figure.append(frame);
+      const executions=tradeExecutions(row);
+      const frame=chart(samples,{full,row,executions});figure.append(frame);
+      if(full&&executions.length){
+        const sequence=el('ol',undefined,'trade-execution-sequence');sequence.setAttribute('aria-label','Position entries and outcome');
+        for(const execution of executions)sequence.append(el('li',(execution.press?'🐰 ':'')+execution.label));
+        figure.append(sequence);
+      }
       const svg=frame.querySelector('svg'),state=durationReplays.get(svg);
       const basis=numeric(row.rDollars)&&row.rDollars>0?row.rDollars:100;
       const live=full?el('dl',undefined,'replay-metrics'):null,values=new Map();
@@ -2137,7 +2205,7 @@ body>.ledger-toolbar .wordmark-satellites:not(:has(#ledger-actions-pin:checked))
     else figure.append(el('p',full?'No recorded P&L path for this trade.':'—','sparkline-note'));
     return figure;
   }
-  // Fit the axis to these accounts; keep it fixed while brushing the selection.
+  // Zoom to the committed selection; keep this view fixed during the next brush gesture.
   function renderSparklines(rows){
     const host=$('net-sparklines');host.replaceChildren();
     const groups=new Map();
@@ -2156,9 +2224,9 @@ body>.ledger-toolbar .wordmark-satellites:not(:has(#ledger-actions-pin:checked))
       }else{
         const changes=new Map();
         for(const row of events){const minute=minuteOfDay(row);changes.set(minute,(changes.get(minute)||0)+row.netPnl);}
-        const samples=[[timelineStart,0]];let net=0;
+        const samples=[[timelineViewStart,0]];let net=0;
         for(const [minute,change] of [...changes].sort((a,b)=>a[0]-b[0])){net+=change;samples.push([minute,net]);}
-        samples.push([timelineEnd,net]);
+        samples.push([timelineViewEnd,net]);
         const netAtMinute=new Map(samples),stamps=events.map(row=>({row,minute:minuteOfDay(row),net:netAtMinute.get(minuteOfDay(row))}));
         figure.append(chart(samples,{stepped:true,dayTimeline:true,stamps,label:'Net by entry time'}));
       }
@@ -2383,7 +2451,7 @@ body>.ledger-toolbar .wordmark-satellites:not(:has(#ledger-actions-pin:checked))
     displayed.slice().sort((a,b)=>eventTime(a)-eventTime(b)||E.identity(a).localeCompare(E.identity(b))).forEach((row,index)=>eventNumbers.set(E.identity(row),index+1));
     displayed.sort((a,b)=>{const av=sortValue(a),bv=sortValue(b),am=av===null||av===undefined||typeof av==='number'&&!Number.isFinite(av),bm=bv===null||bv===undefined||typeof bv==='number'&&!Number.isFinite(bv);if(am||bm)return am===bm?String(a.id).localeCompare(String(b.id)):am?1:-1;const comparison=numeric(av)&&numeric(bv)?av-bv:String(av).localeCompare(String(bv),undefined,{numeric:true});return comparison?comparison*sortDirection:rowTime(a)-rowTime(b)||String(a.id).localeCompare(String(b.id));});
     eventCount.hidden=data.records.length===0;eventCount.textContent=displayed.length+' Events';renderRecordLabels(kind);
-    renderStats(displayed.filter(r=>r.type==='campaign'),kind);renderSparklines(accountRows);
+    renderStats(displayed.filter(r=>r.type==='campaign'),kind);renderSparklines(displayed);
     const fragment=document.createDocumentFragment();displayed.forEach((row,index)=>fragment.append(recordArticle(row,index)));$('record-list').replaceChildren(fragment);
     $('record-list').setAttribute('aria-label',types[kind]||kind);$('empty').hidden=displayed.length>0;
     updateExpandToggle();
@@ -2547,15 +2615,19 @@ body>.ledger-toolbar .wordmark-satellites:not(:has(#ledger-actions-pin:checked))
     if(event.target.closest('button,a,input,label,select,textarea,summary'))return;
     window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   });
-  let headerFrame=0;
+  let headerFrame=0,headerLayoutKey=null;
   function syncScrollHeader(){
     headerFrame=0;
     const progress=Math.max(0,Math.min(1,scrollY/160)),width=stickyRow.clientWidth;
     const small=innerWidth<=700,accountHeight=$('account-filters').offsetHeight;
     const actionsHeight=$('ledger-actions-pin').checked&&innerWidth<=1200?Math.ceil(stickyToolbar.querySelector('.sticky-file-actions').getBoundingClientRect().height)+12:0;
-    stickyToolbar.style.setProperty('--actions-extra',actionsHeight+'px');
     const accountButtons=Array.from($('account-filters').children),accountGap=parseFloat(getComputedStyle($('account-filters')).columnGap)||0;
     const naturalAccountWidth=accountButtons.reduce((sum,button)=>sum+button.offsetWidth,0)+Math.max(0,accountButtons.length-1)*accountGap;
+    const layoutKey=[progress,width,small,accountHeight,actionsHeight,naturalAccountWidth].join(':');
+    if(layoutKey===headerLayoutKey)return;
+    headerLayoutKey=layoutKey;
+    // Finish geometry reads before invalidating the toolbar's layout.
+    stickyToolbar.style.setProperty('--actions-extra',actionsHeight+'px');
     const expandedWidth=Math.min(width,680),compactWidth=Math.min(width,small?110:122);
     const logoWidth=expandedWidth+(compactWidth-expandedWidth)*progress;
     const expandedPadding=small?0:160,compactPadding=0;
@@ -2621,8 +2693,12 @@ body>.ledger-toolbar .wordmark-satellites:not(:has(#ledger-actions-pin:checked))
   const random=(a,b)=>a+Math.random()*(b-a);
   let mouseActiveUntil=0;
   const blocked=()=>sleeping||flinging||!!elvisDrag||document.hidden||document.getElementById('trade-dialog').open||(!manualPerformance&&performance.now()<mouseActiveUntil);
-  function bounds(){const w=button.offsetWidth,h=button.offsetHeight;return {left:Math.min(pad,Math.max(0,(innerWidth-w)/2)),right:Math.max(0,innerWidth-pad-w),top:Math.min(pad,Math.max(0,(innerHeight-h)/2)),bottom:Math.max(0,innerHeight-pad-h),w,h};}
-  function place(){const b=bounds();button.style.left=Math.round(Math.max(0,Math.min(innerWidth-b.w,x+(44-b.w)/2)))+'px';button.style.top=Math.round(Math.max(0,Math.min(innerHeight-b.h,y+44-b.h)))+'px';}
+  let spriteSize=null;
+  function bounds(){
+    const performing=button.classList.contains('performing');
+    if(!spriteSize||spriteSize.performing!==performing)spriteSize={performing,w:button.offsetWidth,h:button.offsetHeight};
+    const {w,h}=spriteSize;return {left:Math.min(pad,Math.max(0,(innerWidth-w)/2)),right:Math.max(0,innerWidth-pad-w),top:Math.min(pad,Math.max(0,(innerHeight-h)/2)),bottom:Math.max(0,innerHeight-pad-h),w,h};}
+  function place(){const b=bounds();button.style.translate=Math.round(Math.max(0,Math.min(innerWidth-b.w,x+(44-b.w)/2)))+'px '+Math.round(Math.max(0,Math.min(innerHeight-b.h,y+44-b.h)))+'px';}
   // x/y describe the regular 44px footprint, even during a performance.
   function world(){return {left:pad,right:Math.max(pad,innerWidth-pad-44),top:pad,bottom:Math.max(pad,innerHeight-pad-44)};}
   function fit(){const b=world();x=Math.max(b.left,Math.min(b.right,x));y=Math.max(b.top,Math.min(b.bottom,y));place();}
@@ -2734,7 +2810,8 @@ body>.ledger-toolbar .wordmark-satellites:not(:has(#ledger-actions-pin:checked))
   }
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const pick=items=>items[Math.floor(Math.random()*items.length)];
-  function frame(n){img.src=preloaded[n-1].src;}
+  let spriteFrame=0;
+  function frame(n){if(spriteFrame!==n){spriteFrame=n;img.src=preloaded[n-1].src;}}
   function stop(){run++;playing=false;manualPerformance=false;audio.pause();button.classList.remove('performing');frame(1);place();}
   async function pose(ids,ms,token){for(const id of ids){if(token!==run)return;frame(id);await wait(ms);}}
   async function speak(clip,ids,token){
@@ -2809,7 +2886,7 @@ body>.ledger-toolbar .wordmark-satellites:not(:has(#ledger-actions-pin:checked))
   button.addEventListener('click',()=>{if(performance.now()>=suppressWakeUntil)testElvis();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelFling();if(walking)edge=null;cancelWalk();if(playing){stop();schedule();}frame(1);}else if(!playing)chill(1800);});
   // The explicitly enabled desktop companion roams independently of UI reduced-motion preferences.
-  addEventListener('resize',()=>{edge=null;fit();if(elvisDrag?.moved)queueElvisAim();});
+  addEventListener('resize',()=>{spriteSize=null;edge=null;fit();if(elvisDrag?.moved)queueElvisAim();});
   const initialWorld=world();x=random(initialWorld.left,initialWorld.right);y=random(initialWorld.top,initialWorld.bottom);edge=null;fit();setElvisSleeping(true);
 })();
 </script>
