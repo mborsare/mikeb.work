@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Offline reader for SnaptoCalm trade ledgers.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; font-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; font-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Ledger</title>
 <style>
 
@@ -697,7 +697,7 @@ body.compact-records #record-labels .record-value-labels{grid-column:1;grid-row:
 .trade-list>li>.trade-record,.trade-list>li:nth-child(even)>.trade-record{background:transparent;--return-bg:transparent}
 .trade-list>li>.trade-record{border-radius:0}
 .trade-list>li:nth-child(even)>.trade-record{background:color-mix(in srgb,var(--bg),var(--ink) 5%);--return-bg:color-mix(in srgb,var(--bg),var(--ink) 5%)}
-.trade-list>li>.trade-record:hover{background:color-mix(in srgb,var(--seal) 12%,transparent)}
+.trade-list>li>.trade-record:hover{background:color-mix(in srgb,var(--seal) 12%,var(--bg))}
 .trade-list>li:not(:last-child)>.trade-record{border-bottom:1px solid var(--line)}
 
 
@@ -1213,6 +1213,34 @@ body .trade-list>li>.trade-record:not(.has-event-chart),body.event-charts-hidden
 .trade-record .record-values dd>span.side-buy{color:var(--gain,var(--green))}
 .trade-record .record-values dd>span.side-sell{color:var(--loss,var(--red))}
 
+
+/* Consistent 1.5px chart ink, independent of zoom. */
+.chart-plot svg :is(.sparkline-line,.sparkline-zero,.sparkline-cursor,.sparkline-dot,.bleed-line,.stamp-leader,.stamp-anchor){stroke-width:1.5px!important;vector-effect:non-scaling-stroke}
+/* Thicker strokes on the session plot only. */
+#time-filter .summary-bleed svg :is(.sparkline-line,.bleed-line){stroke-width:3px!important;stroke-linecap:round;stroke-linejoin:round}
+
+
+
+/* Replay ink order: both excursions sit behind the rabbit, at three-quarter opacity. */
+.chart-plot .excursion-stamp{z-index:5;opacity:.75}
+.chart-plot .excursion-stamp>span{opacity:1}
+.chart-plot .chart-execution.execution-press{z-index:6}
+.chart-plot .chart-playhead{z-index:8}
+/* Match the reference ink to the actual row surface instead of the page behind it. */
+.trade-list>li>.trade-record{--chart-paper:var(--bg)}
+.trade-list>li:nth-child(even)>.trade-record{--chart-paper:color-mix(in srgb,var(--bg),var(--ink) 5%)}
+.trade-list>li>.trade-record:hover{--chart-paper:color-mix(in srgb,var(--seal) 12%,var(--bg))}
+.trade-sparkline .replay-ghost{color:color-mix(in srgb,var(--ink) 16%,var(--chart-paper,var(--bg)))}
+.trade-list>li>.trade-record:hover .replay-ghost{color:color-mix(in srgb,var(--ink) 33%,var(--chart-paper))}
+.trade-list>li>.trade-record:hover .replay-trace .positive{color:color-mix(in srgb,var(--gain,var(--green)) 85%,var(--ink))}
+.trade-list>li>.trade-record:hover .replay-trace .negative{color:color-mix(in srgb,var(--loss,var(--red)) 85%,var(--ink))}
+/* Presentation arithmetic and the hold indicator belong to CSS, not per-frame JS. */
+#time-filter .summary-bleed{--equity-height:calc(1.25 * clamp(224px,calc(176px + var(--stamp-bands,0) * 16px),360px))}
+@supports (height:round(nearest, 1.5px, 1px)){
+  :root{--row-delta:0;--row-density:round(nearest,calc(var(--row-delta) * 1.45px),1px);--row-chart-height:max(42px,round(nearest,calc(76px + var(--row-delta) * .76px),1px));--row-chart-gap:max(9px,round(nearest,calc(22px + var(--row-delta) * .18px),1px))}
+}
+@keyframes clear-hold-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#clear-files.clear-holding::before{animation:clear-hold-fill 2000ms linear both}
 </style>
 <script id="ledger-palette">
     function paletteRgb(h,s,l){
@@ -2560,7 +2588,7 @@ body .trade-list>li>.trade-record:not(.has-event-chart),body.event-charts-hidden
     timeMarker.hidden=true;axis.append(firstTime,lastTime,timeMarker);frame.append(plot);if(!dayTimeline)frame.append(axis);
     if(dayTimeline){
       plot.classList.add('summary-bleed');
-      plot.style.setProperty('--equity-height',Math.round(1.25*Math.min(360,Math.max(224,176+Math.ceil(stamps.length/8)*16)))+'px');
+      plot.style.setProperty('--stamp-bands',Math.ceil(stamps.length/8));
       plot.style.setProperty('--bleed-start',y(samples[0][1])/height*100+'%');
       plot.style.setProperty('--bleed-end',y(samples.at(-1)[1])/height*100+'%');
       plot.style.setProperty('--bleed-end-ink',samples.at(-1)[1]<0?'var(--loss,var(--red))':'var(--gain,var(--green))');
@@ -2584,12 +2612,22 @@ body .trade-list>li>.trade-record:not(.has-event-chart),body.event-charts-hidden
       const clip=svgEl('clipPath',{id:id+'-'+suffix,clipPathUnits:'userSpaceOnUse'});clip.append(svgEl('rect',{x:0,y:top,width,height:bottom-top}));defs.append(clip);
     }
     svg.append(defs,svgEl('line',{x1:full?0:pad,x2:full?width:width-pad,y1:zero,y2:zero,class:'sparkline-zero','vector-effect':'non-scaling-stroke'}));
-    if(dayTimeline){svg.append(svgEl('line',{x1:-1000,x2:0,y1:y(samples[0][1]),y2:y(samples[0][1]),class:'bleed-line positive'}),svgEl('line',{x1:width,x2:width+1000,y1:y(samples.at(-1)[1]),y2:y(samples.at(-1)[1]),class:'bleed-line '+(samples.at(-1)[1]<0?'negative':'positive')}));}
+    // Generate the path once and reuse it for preview and clipped live replay.
+    const points=samples.map(([time,net])=>[x(time),y(net)]);
     let path;
-    if(stepped){path=`M ${x(start)} ${zero}`;for(const [time,net] of samples.slice(1))path+=` H ${x(time)} V ${y(net)}`;}
-    else {
-      path=E.smoothPath(samples.map(([time,net])=>[x(time),y(net)]));
+    if(dayTimeline){
+      path=points.map(([px,py],i)=>`${i?'L':'M'} ${px} ${py}`).join(' ');
+    }else if(stepped){path=`M ${x(start)} ${zero}`;for(const [time,net] of samples.slice(1))path+=` H ${x(time)} V ${y(net)}`;}
+    else{
+      path=E.smoothPath(points);
       if(full){const first=y(samples[0][1]),last=y(samples.at(-1)[1]);path=`M 0 ${first} L ${x(start)} ${first}`+path.replace(/^M [^ ]+ [^ ]+/, '')+` L ${width} ${last}`;}
+    }
+    if(dayTimeline){
+      const first=points[0],last=points.at(-1);
+      for(const [a,b,tone] of [[[-1000,first[1]],first,'positive'],[last,[width+1000,last[1]],samples.at(-1)[1]<0?'negative':'positive']]){
+        const d=`M ${a[0]} ${a[1]} L ${b[0]} ${b[1]}`;
+        svg.append(svgEl('path',{d,class:'bleed-line '+tone,fill:'none','aria-hidden':'true'}));
+      }
     }
     const replay=durationReplays.get(svg);
     let trace=svg;
@@ -2600,26 +2638,7 @@ body .trade-list>li>.trade-record:not(.has-event-chart),body.event-charts-hidden
     }
     if(samples.every(([,net])=>net===0))trace.append(svgEl('path',{d:path,class:'sparkline-line positive'}));
     else for(const [suffix,color] of [['gain','positive'],['loss','negative']])trace.append(svgEl('path',{d:path,class:'sparkline-line '+color,'clip-path':`url(#${id}-${suffix})`}));
-    let summaryPoints=null;
-    if(dayTimeline){
-      const layer=plot.querySelector('.timeline-stamps');
-      const paths=Array.from(trace.querySelectorAll('.sparkline-line'));
-      layer._updatePath=(pixelWidth,pixelHeight)=>{
-        const points=[[x(start)/width,y(samples[0][1])/height]];
-        for(let i=1;i<samples.length;i++){
-          const [t0,n0]=samples[i-1],[t1,n1]=samples[i];
-          const ax=x(t0)/width,ay=y(n0)/height,bx=x(t1)/width,by=y(n1)/height;
-          const dx=Math.max(0,bx-ax),dy=by-ay,diagonal=Math.min(dx,Math.abs(dy)*pixelHeight/pixelWidth);
-          const knee=bx-diagonal,tip=ay+Math.sign(dy)*diagonal*pixelWidth/pixelHeight;
-          if(knee>ax)points.push([knee,ay]);
-          if(diagonal>0)points.push([bx,tip]);
-          if(!diagonal||Math.abs(tip-by)>1e-9)points.push([bx,by]);
-        }
-        summaryPoints=points;layer._linePoints=points;
-        const d=points.map(([px,py],i)=>(i?'L ':'M ')+(px*width)+' '+(py*height)).join(' ');
-        for(const line of paths)line.setAttribute('d',d);
-      };
-    }
+    const summaryPoints=dayTimeline?plot.querySelector('.timeline-stamps')._linePoints:null;
     const dot=el('span',undefined,'chart-point chart-inspection');dot.hidden=true;dot.setAttribute('aria-hidden','true');plot.append(dot);
     const adjacentTime=el('span',undefined,'chart-adjacent-time');adjacentTime.hidden=true;plot.append(adjacentTime);
     let plotBox=null,lastPlayhead=null;
@@ -2822,7 +2841,6 @@ body .trade-list>li>.trade-record:not(.has-event-chart),body.event-charts-hidden
     for(const layer of document.querySelectorAll('.timeline-stamps')){
       const width=layer.clientWidth,height=layer.clientHeight;if(!width||!height)continue;
       const layoutKey=width+'x'+height;if(stampLayouts.get(layer)===layoutKey)continue;
-      layer._updatePath?.(width,height);
       const stamps=Array.from(layer.children),clocks=stamps.map(stamp=>stamp.querySelector('.stamp-clock')),details=stamps.map(stamp=>stamp.querySelector('.stamp-detail'));
       for(let i=0;i<stamps.length;i++){stamps[i].hidden=false;clocks[i].hidden=false;details[i].hidden=false;}
       const withDetail=stamps.map(stamp=>[stamp.offsetWidth/2,stamp.offsetHeight/2]);
@@ -3248,20 +3266,14 @@ body .trade-list>li>.trade-record:not(.has-event-chart),body.event-charts-hidden
   const clearButton=$('clear-files'),clearHoldMs=2000;
   let clearHold=null;
   function cancelClearHold(){
-    if(clearHold)cancelAnimationFrame(clearHold.frame);
-    clearHold=null;clearButton.style.removeProperty('--clear-progress');
+    if(clearHold)clearTimeout(clearHold.timer);
+    clearHold=null;clearButton.classList.remove('clear-holding');
   }
   function startClearHold(source){
     if(busy||clearButton.disabled||clearHold)return;
-    const hold={source,start:performance.now(),frame:0};clearHold=hold;
-    function tick(now){
-      if(clearHold!==hold)return;
-      const progress=Math.min(1,(now-hold.start)/clearHoldMs);
-      clearButton.style.setProperty('--clear-progress',progress);
-      if(progress===1){cancelClearHold();clearFiles();}
-      else hold.frame=requestAnimationFrame(tick);
-    }
-    hold.frame=requestAnimationFrame(tick);
+    const hold={source,timer:0};clearHold=hold;
+    clearButton.classList.add('clear-holding');
+    hold.timer=setTimeout(()=>{if(clearHold!==hold)return;cancelClearHold();clearFiles();},clearHoldMs);
   }
   clearButton.addEventListener('pointerdown',event=>{
     if(!event.isPrimary||event.button!==0)return;
@@ -3335,7 +3347,13 @@ body .trade-list>li>.trade-record:not(.has-event-chart),body.event-charts-hidden
     turn=(level-3)*2;apply();
   }
   const sizeRoot=document.documentElement;
-  wireThumbwheel('row-density','ledger.rowDensity.v1',percent=>{const delta=percent-100;sizeRoot.style.setProperty('--row-density',Math.round(delta*1.45)+'px');sizeRoot.style.setProperty('--row-chart-height',Math.max(42,Math.round(76+delta*.76))+'px');sizeRoot.style.setProperty('--row-chart-gap',Math.max(9,Math.round(22+delta*.18))+'px');});
+  wireThumbwheel('row-density','ledger.rowDensity.v1',percent=>{
+    const delta=percent-100;sizeRoot.style.setProperty('--row-delta',delta);
+    // Preserve exact detents on older engines that lack CSS round().
+    if(!CSS.supports('height','round(nearest, 1.5px, 1px)')){
+      sizeRoot.style.setProperty('--row-density',Math.round(delta*1.45)+'px');sizeRoot.style.setProperty('--row-chart-height',Math.max(42,Math.round(76+delta*.76))+'px');sizeRoot.style.setProperty('--row-chart-gap',Math.max(9,Math.round(22+delta*.18))+'px');
+    }
+  });
   wireThumbwheel('summary-density','ledger.summaryDensity.v1',percent=>sizeRoot.style.setProperty('--summary-scale',percent/100));
   loadView();
   syncTimeWindow();
