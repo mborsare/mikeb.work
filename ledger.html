@@ -339,7 +339,7 @@ main{min-width:0;max-width:100%;padding-top:16px}
 .trade-list,.execution-list{list-style:none;padding:0;margin:0;display:grid;gap:8px;min-width:0}
 .trade-list>li,.trade-record,.record-header,.record-identity,.record-primary,.record-metrics,.record-details,.record-detail-body,.chart-frame{min-width:0;max-width:100%}
 .trade-record{padding:12px;border-radius:6px;background:color-mix(in srgb,var(--bg),var(--ink) 3%)}
-.trade-list>li:nth-child(even)>.trade-record{background:color-mix(in srgb,var(--bg),var(--ink) 5%)}
+.trade-list>li:nth-child(even)>.trade-record{background:color-mix(in srgb,var(--bg),var(--ink) 4.5%)}
 .record-header{display:grid;grid-template-columns:minmax(0,min(11rem,45%)) minmax(0,1fr);align-items:start;gap:12px 20px}
 .trade-record{cursor:pointer}
 .trade-record>.record-primary{margin-top:10px}
@@ -469,7 +469,7 @@ body.has-trade-detail{overflow:hidden}
 body.has-trade-detail #tiny-elvis{visibility:hidden}
 @keyframes ledger-card-return{0%,18%{background-color:color-mix(in srgb,var(--bg),var(--seal) 32%)}100%{background-color:var(--return-bg)}}
 .trade-record.return-flash{--return-bg:color-mix(in srgb,var(--bg),var(--ink) 3%);animation:ledger-card-return 800ms ease-out both}
-.trade-list>li:nth-child(even)>.trade-record.return-flash{--return-bg:color-mix(in srgb,var(--bg),var(--ink) 5%)}
+.trade-list>li:nth-child(even)>.trade-record.return-flash{--return-bg:color-mix(in srgb,var(--bg),var(--ink) 4.5%)}
 @media(prefers-reduced-motion:reduce){.trade-record.return-flash{animation:none;background:color-mix(in srgb,var(--bg),var(--seal) 25%)}}
 @media print{#tiny-elvis{display:none}}
 
@@ -696,7 +696,7 @@ body.compact-records #record-labels .record-value-labels{grid-column:1;grid-row:
 .trade-record .record-number{align-self:start;justify-self:start;align-items:flex-start;justify-content:flex-start;padding:0;text-align:left}
 .trade-list>li>.trade-record,.trade-list>li:nth-child(even)>.trade-record{background:transparent;--return-bg:transparent}
 .trade-list>li>.trade-record{border-radius:0}
-.trade-list>li:nth-child(even)>.trade-record{background:color-mix(in srgb,var(--bg),var(--ink) 5%);--return-bg:color-mix(in srgb,var(--bg),var(--ink) 5%)}
+.trade-list>li:nth-child(even)>.trade-record{background:color-mix(in srgb,var(--bg),var(--ink) 4.5%);--return-bg:color-mix(in srgb,var(--bg),var(--ink) 4.5%)}
 .trade-list>li>.trade-record:hover{background:color-mix(in srgb,var(--seal) 12%,var(--bg))}
 .trade-list>li:not(:last-child)>.trade-record{border-bottom:1px solid var(--line)}
 
@@ -1151,20 +1151,6 @@ body>.ledger-toolbar .wordmark-satellites .header-actions-right{grid-column:3;gr
 .trade-sparkline .replay-ghost{color:color-mix(in srgb,var(--ink) 16%,var(--bg));stroke-width:var(--preview-stroke,3px);pointer-events:none}
 .trade-sparkline .replay-trace .sparkline-line{stroke-width:calc(var(--preview-stroke,3px) * 2)}
 
-/* Keep the row readout and replay in separate vertical lanes. */
-body:not(.event-charts-hidden) .trade-list>li>.trade-record.has-event-chart{
-  grid-template-rows:auto minmax(76px,1fr);
-  align-content:stretch;
-}
-body:not(.event-charts-hidden) .trade-record.has-event-chart .record-number,
-body:not(.event-charts-hidden) .trade-record.has-event-chart .record-content .record-values{
-  grid-row:1;align-self:first baseline;
-}
-body:not(.event-charts-hidden) .trade-record.has-event-chart .trade-path-preview .chart-frame{
-  grid-row:2;grid-column:2;align-self:stretch;height:auto;
-  margin-block:22px 10px;min-height:44px;
-}
-
 /* Row excursion prints use the same gain/loss ink as their path. */
 .trade-path-preview .excursion-stamp{z-index:5}
 .trade-path-preview .excursion-stamp.positive{color:var(--gain,var(--green))}
@@ -1186,9 +1172,9 @@ body>.top,body>main{padding-inline:var(--ledger-gutter)}
 .sparkline-zero{stroke:color-mix(in srgb,var(--bg) 86%,var(--ink));stroke-opacity:1;stroke-width:.5;stroke-dasharray:none;vector-effect:non-scaling-stroke}
 body:not(.event-charts-hidden) .trade-list>li>.trade-record.has-event-chart{
   min-height:calc(5lh + 1.25ch + 40px + var(--row-density));
-  grid-template-rows:auto minmax(var(--row-chart-height),1fr)
+  grid-template-rows:minmax(0,1fr) auto minmax(0,1fr)
 }
-body:not(.event-charts-hidden) .trade-record.has-event-chart .trade-path-preview .chart-frame{margin-block:0 4px;min-height:36px}
+body:not(.event-charts-hidden) .trade-record.has-event-chart .trade-path-preview .chart-frame{position:absolute;inset:0;grid-column:2;grid-row:1/-1;margin:0;height:auto;min-height:0}
 body .trade-list>li>.trade-record:not(.has-event-chart),body.event-charts-hidden .trade-list>li>.trade-record{min-height:max(2lh,calc(2lh + var(--row-density)))}
 .row-density-bar{display:flex;align-items:center;justify-content:flex-end;gap:.7ch;min-height:38px;margin:0 0 4px;color:var(--muted)}
 /* Horizontal mechanical scroll wheels. */
@@ -1199,7 +1185,7 @@ body .trade-list>li>.trade-record:not(.has-event-chart),body.event-charts-hidden
 .wheel-tread{position:absolute;inset:4px 0;opacity:.7;background-image:repeating-linear-gradient(to right,var(--seal) 0 .5px,var(--bg) .5px 3px),repeating-linear-gradient(to right,var(--seal) 0 .5px,var(--bg) .5px 5px),repeating-linear-gradient(to right,var(--seal) 0 .5px,var(--bg) .5px 8px);background-size:36% 100%,68% 100%,100% 100%;background-repeat:no-repeat;background-position:calc(50% + var(--wheel-offset,0px)) 0;border:0;pointer-events:none}
 .thumbwheel::after{content:'';position:absolute;inset:0;background:linear-gradient(to right,var(--bg),transparent 28%,transparent 72%,var(--bg));pointer-events:none}
 .thumbwheel:focus-visible{outline:1px solid var(--seal);outline-offset:3px}
-#record-labels,.trade-record{padding-right:calc(1ch + 20px)}
+#record-labels,.trade-record{padding-right:calc(1ch + 68px)}
 .trade-list>li{position:relative}
 .row-grip{position:absolute;right:2px;top:4px;width:20px;height:24px;min-height:24px;padding:0;border:0;border-radius:0;background:none;color:var(--seal);opacity:.65;cursor:grab;touch-action:none;user-select:none;display:grid;place-items:center;z-index:3;scale:1}
 .row-grip::before{content:'';width:10px;height:15px;background:radial-gradient(circle,currentColor 1px,transparent 1.5px) 0 0/5px 5px;pointer-events:none}
@@ -1232,12 +1218,12 @@ body .trade-list>li>.trade-record:not(.has-event-chart),body.event-charts-hidden
 .chart-plot .chart-playhead{z-index:8}
 /* Match the reference ink to the actual row surface instead of the page behind it. */
 .trade-list>li>.trade-record{--chart-paper:var(--bg)}
-.trade-list>li:nth-child(even)>.trade-record{--chart-paper:color-mix(in srgb,var(--bg),var(--ink) 5%)}
+.trade-list>li:nth-child(even)>.trade-record{--chart-paper:color-mix(in srgb,var(--bg),var(--ink) 4.5%)}
 .trade-list>li>.trade-record:hover{--chart-paper:color-mix(in srgb,var(--seal) 12%,var(--bg))}
-.trade-sparkline .replay-ghost{color:var(--chart-reference-ink,var(--ink))}
-.trade-list>li>.trade-record:hover .replay-ghost{color:var(--chart-reference-ink,var(--ink))}
-.trade-list>li>.trade-record:hover .replay-trace .positive{color:color-mix(in srgb,var(--gain,var(--green)) 85%,var(--ink))}
-.trade-list>li>.trade-record:hover .replay-trace .negative{color:color-mix(in srgb,var(--loss,var(--red)) 85%,var(--ink))}
+.trade-sparkline .replay-ghost{color:var(--preview-side-ink,var(--chart-reference-ink,var(--ink)))}
+.trade-list>li>.trade-record:hover .replay-ghost{color:var(--preview-side-ink,var(--chart-reference-ink,var(--ink)))}
+.trade-list>li>.trade-record:hover .replay-trace .positive{color:color-mix(in srgb,var(--position-favorable-ink,var(--gain,var(--green))) 85%,var(--ink))}
+.trade-list>li>.trade-record:hover .replay-trace .negative{color:color-mix(in srgb,var(--position-adverse-ink,var(--loss,var(--red))) 85%,var(--ink))}
 /* Presentation arithmetic and the hold indicator belong to CSS, not per-frame JS. */
 #time-filter .summary-bleed{--equity-height:calc(1.25 * clamp(224px,calc(176px + var(--stamp-bands,0) * 16px),360px))}
 @supports (height:round(nearest, 1.5px, 1px)){
@@ -1332,9 +1318,9 @@ confirm-action{display:contents}
 
 body:not(.has-ledger-data)>.ledger-toolbar .wordmark-satellites .header-actions{display:none}
 
-#summary-density-label,#row-density-label{position:static;width:auto;height:auto;padding:0;margin:0;overflow:visible;clip-path:none;font-size:10px!important;color:var(--innings-ink,var(--text));letter-spacing:.2em;text-transform:uppercase;transform:rotate(var(--innings-tilt,0deg));order:1}
-#summary-density-value,#row-density-value{order:0}
-#summary-density,#row-density{order:2}
+#summary-density-label,#row-density-label{position:static;width:auto;height:auto;padding:0;margin:0;overflow:visible;clip-path:none;font-size:10px!important;color:var(--innings-ink,var(--text));letter-spacing:.2em;text-transform:uppercase;transform:rotate(var(--innings-tilt,0deg));order:0}
+#summary-density-value,#row-density-value{order:2}
+#summary-density,#row-density{order:1}
 height-roller .height-reset{order:3}
 
 .ledger-intersections{position:absolute;inset:0;z-index:1;pointer-events:none}
@@ -1364,7 +1350,28 @@ body:not(.has-ledger-data)>.ledger-toolbar .wordmark-satellites .sticky-file-act
 button.ledger-intersection{display:block;width:18px;height:18px;min-height:0;padding:0;border:0;background:transparent;pointer-events:auto;cursor:pointer;scale:1}
 button.ledger-intersection::after{content:'';position:absolute;left:50%;top:50%;width:5px;height:5px;transform:translate(-50%,-50%);border:1px solid var(--seal);border-radius:50%;background:var(--bg)}
 button.ledger-intersection:hover::after,button.ledger-intersection:focus-visible::after{background:var(--seal)}
-body.trade-text-dimmed .row-grip,body.trade-text-dimmed .hit-mark,body.trade-text-dimmed .ledger-crosshair .cross-value,body.trade-text-dimmed .chart-plot .playhead-value,body.trade-text-dimmed .chart-plot .excursion-stamp,body.trade-text-dimmed .trade-record .replay-metrics{opacity:.1}
+
+/* Keep horizontal geometry independent of the height roller. */
+#time-filter #net-sparklines{justify-self:stretch;min-width:0}
+.chart-plot svg .replay-ghost{stroke-width:14px!important;stroke-linecap:round;stroke-linejoin:round;opacity:.15;vector-effect:non-scaling-stroke}
+.trade-level-guides line{stroke-opacity:.2}
+
+#time-filter .time-range input.r-label-overlap::-webkit-slider-thumb{opacity:.12}
+#time-filter .time-range input.r-label-overlap::-moz-range-thumb{opacity:.12}
+
+.innings-trade-levels line,.trade-level-guides line{stroke-dasharray:4 6;stroke-linecap:butt}
+
+body .trade-list>li>.trade-record{border-top:0;border-bottom:0;overflow:hidden}
+
+body:not(.event-charts-hidden) .trade-list>li>.trade-record.has-event-chart{grid-template-rows:auto minmax(0,1fr) auto}
+body:not(.event-charts-hidden) .trade-record.has-event-chart .record-number,body:not(.event-charts-hidden) .trade-record.has-event-chart .record-content .record-values{grid-row:1;align-self:start}
+
+.row-actions{position:absolute;right:2px;top:4px;display:flex;align-items:center;gap:4px;z-index:3}
+.row-actions .row-grip{position:static;flex:none}
+.row-actions .hit-mark{display:block;appearance:none;min-height:28px;width:3ch;padding:0;border:0;background:transparent;color:var(--seal);font:inherit;line-height:1.5;text-align:center;cursor:pointer}
+
+.trade-sparkline .sparkline-line.positive{color:var(--position-favorable-ink,var(--gain,var(--green)))}
+.trade-sparkline .sparkline-line.negative{color:var(--position-adverse-ink,var(--loss,var(--red)))}
 </style>
 <script id="ledger-palette">
     function paletteRgb(h,s,l){
@@ -2534,20 +2541,17 @@ body.trade-text-dimmed .row-grip,body.trade-text-dimmed .hit-mark,body.trade-tex
     brushBand.hidden=false;
   }
   function startRail(event){
-    if(window.__brushDebug)window.__brushDebug.push({stage:'entry',button:event.button,touch:event.pointerType,drag:!!railDrag,target:event.target.tagName});
     // Touch belongs to page scrolling and pinch zoom; the small handles still select time.
     if(event.pointerType==='touch')return;
     if(event.target.closest('button,a,input')||event.button!==0||railDrag)return;
     const plot=event.target.closest('.summary-bleed')||timeRange.querySelector('.summary-bleed');
     if(!plot)return;
-    const box=plot.getBoundingClientRect();if(window.__brushDebug)window.__brushDebug.push({stage:'raw',width:box.width,left:box.left,right:box.right,x:event.clientX});if(!box.width)return;
+    const box=timeRange.querySelector('.time-rail').getBoundingClientRect();if(!box.width)return;
     if(event.clientX<box.left||event.clientX>box.right)return;
-    if(window.__brushDebug)window.__brushDebug.push({stage:'box',x:event.clientX,y:event.clientY,box:{left:box.left,right:box.right,top:box.top,bottom:box.bottom}});
     const fromRuler=event.currentTarget===timeRuler;
     const graphic=event.currentTarget.getBoundingClientRect();
     if(!fromRuler&&(event.clientY<graphic.top||event.clientY>graphic.bottom))return;
     if(timeRender){cancelAnimationFrame(timeRender);timeRender=0;}
-    if(window.__brushDebug)window.__brushDebug.push({stage:'accepted'});
     railDrag={pointer:event.pointerId,host:event.currentTarget,firstX:event.clientX,lastX:event.clientX,left:box.left,width:box.width,start:timelineViewStart,end:timelineViewEnd,moved:false};
     plot.append(brushBand);event.currentTarget.setPointerCapture(event.pointerId);event.preventDefault();
   }
@@ -2667,7 +2671,21 @@ body.trade-text-dimmed .row-grip,body.trade-text-dimmed .hit-mark,body.trade-tex
   crosshair.setAttribute('aria-hidden','true');crosshair.hidden=true;
   crosshair.append(el('i',undefined,'cross-x'),el('i',undefined,'cross-y'),crossTime,crossValue);
   let crossPlot=null,crossFrame=0,crossPending=null;
-  function hideCrosshair(){if(crossFrame)cancelAnimationFrame(crossFrame);crossFrame=0;crossPending=null;crosshair.hidden=true;crossPlot=null;crosshair.remove();}
+  function fadeCoveredRangeHandles(){
+    const active=!crosshair.hidden&&crosshair.parentElement?.classList.contains('time-rail'),label=active?crossValue.getBoundingClientRect():null;
+    for(const id of ['time-start','time-end']){
+      const input=$(id);let covered=false;
+      if(label&&label.width&&label.height){
+        const box=input.getBoundingClientRect(),size=parseFloat(getComputedStyle(input).getPropertyValue('--time-thumb'))||24;
+        const span=Number(input.max)-Number(input.min),fraction=span?(Number(input.value)-Number(input.min))/span:0;
+        const x=box.left+size/2+fraction*(box.width-size),y=box.top+box.height/2;
+        covered=label.left<x+size/2+3&&label.right>x-size/2-3&&label.top<y+size/2+3&&label.bottom>y-size/2-3;
+      }
+      input.classList.toggle('r-label-overlap',covered);
+    }
+  }
+
+  function hideCrosshair(){if(crossFrame)cancelAnimationFrame(crossFrame);crossFrame=0;crossPending=null;crosshair.hidden=true;crossPlot=null;crosshair.remove();fadeCoveredRangeHandles();}
   function queueCrosshair(plot,hover,event){
     const boundary=hover?plot.closest('#time-filter .time-range')?.querySelector('.time-rail')||plot:plot;
     crossPending={plot,hover,boundary,x:event.clientX,y:event.clientY};
@@ -2687,7 +2705,7 @@ body.trade-text-dimmed .row-grip,body.trade-text-dimmed .hit-mark,body.trade-tex
       crosshair.classList.toggle('cross-right',x>.7);
       if(crossTime.textContent!==coords.time)crossTime.textContent=coords.time;
       if(crossValue.textContent!==coords.value)crossValue.textContent=coords.value;
-      crosshair.hidden=false;
+      crosshair.hidden=false;fadeCoveredRangeHandles();
     });
   }
   const peekMeasure=document.createElement('canvas').getContext('2d');
@@ -2932,6 +2950,26 @@ body.trade-text-dimmed .row-grip,body.trade-text-dimmed .hit-mark,body.trade-tex
     }
     return nearest;
   }
+  function nearestLedgerLevel(levels,ry,pixelHeight,radius=8){
+    let left=0,right=levels.length;
+    while(left<right){const mid=(left+right)>>>1;if(levels[mid].y<ry)left=mid+1;else right=mid;}
+    let nearest=null,distance=radius;
+    for(const index of [left-1,left]){
+      const point=levels[index];if(!point)continue;
+      const next=Math.abs(point.y-ry)*pixelHeight;if(next<=distance){distance=next;nearest=point;}
+    }
+    return nearest;
+  }
+  function medianTradeSamples(samples){
+    if(samples.length<=2)return samples.map(point=>point.slice());
+    const count=Math.min(15,samples.length),radius=Math.max(2,Math.ceil((samples.length-1)/12*.5));
+    return Array.from({length:count},(_,anchor)=>{
+      const index=Math.round(anchor*(samples.length-1)/(count-1)),[time,net]=samples[index];
+      if(anchor===0||anchor===count-1)return [time,net];
+      const values=samples.slice(Math.max(0,index-radius),Math.min(samples.length,index+radius+1)).map(point=>point[1]).sort((a,b)=>a-b),middle=values.length>>>1;
+      return [time,values.length%2?values[middle]:(values[middle-1]+values[middle])/2];
+    });
+  }
   class LedgerChart extends HTMLElement{
     configure(samples,{full=false,stepped=false,row=null,executions=[],label='Net during trade',dayTimeline=false,stamps=[]}={}){
     const width=dayTimeline?1250:1000,height=dayTimeline?90:full?160:stepped?72:36,pad=dayTimeline?6.25:5,start=samples[0][0],end=samples[samples.length-1][0];
@@ -2942,12 +2980,15 @@ body.trade-text-dimmed .row-grip,body.trade-text-dimmed .hit-mark,body.trade-tex
     const y=net=>short?pad+(net-low)/(high-low)*(height-2*pad):height-pad-(net-low)/(high-low)*(height-2*pad);
     const svg=svgEl('svg',{viewBox:`0 0 ${width} ${height}`,preserveAspectRatio:'none',class:stepped?'equity-chart':full?'trade-sparkline trade-sparkline-full':'trade-sparkline',role:'img',tabindex:full||stepped?0:-1,'aria-label':`${label}${row?short?'; short: favorable down, adverse up':'; long: favorable up, adverse down':''}; ${formatTime(start)} to ${formatTime(end)}; final ${moneyR(samples[samples.length-1][1])}`});
     if(row&&!stepped){
+      svg.style.setProperty('--preview-side-ink',short?'var(--loss,var(--red))':'var(--gain,var(--green))');
+      svg.style.setProperty('--position-favorable-ink',short?'var(--loss,var(--red))':'var(--gain,var(--green))');
+      svg.style.setProperty('--position-adverse-ink',short?'var(--gain,var(--green))':'var(--loss,var(--red))');
       const duration=numeric(row.durationMillis)&&row.durationMillis>0?row.durationMillis:end-start;
       if(duration>0)registerDurationReplay(svg,{key:E.identity(row),duration,full,fullShown:false,animation:null});
     }
     const frame=this;frame.className='chart-frame';const axis=el('div',undefined,'chart-axis'),firstTime=el('span',dateText(start,row,false),'chart-first'),lastTime=el('span',dateText(end,row,false),'chart-last'),timeMarker=el('span',undefined,'chart-time');
     const plot=el('div',undefined,'chart-plot');plot.append(svg);
-    let intersectionPoints=[];
+    let intersectionPoints=[],intersectionLevels=[];
     timeMarker.hidden=true;axis.append(firstTime,lastTime,timeMarker);frame.append(plot);if(!dayTimeline)frame.append(axis);
     if(dayTimeline){
       plot.classList.add('summary-bleed');
@@ -2955,14 +2996,8 @@ body.trade-text-dimmed .row-grip,body.trade-text-dimmed .hit-mark,body.trade-tex
       plot.style.setProperty('--bleed-start',y(samples[0][1])/height*100+'%');
       plot.style.setProperty('--bleed-end',y(samples.at(-1)[1])/height*100+'%');
       plot.style.setProperty('--bleed-end-ink',samples.at(-1)[1]<0?'var(--loss,var(--red))':'var(--gain,var(--green))');
-      const guides=svgEl('g',{class:'innings-trade-levels','aria-hidden':'true','pointer-events':'none'});
-      for(const net of new Set(stamps.map(stamp=>stamp.net))){
-        if(!Number.isFinite(net)||net===0)continue;
-        const level=y(net);
-        guides.append(svgEl('line',{x1:0,x2:width,y1:level,y2:level,'vector-effect':'non-scaling-stroke'}));
-      }
-      svg.append(guides);
       intersectionPoints=ledgerIntersections(samples,stamps).map(point=>({...point,x:x(point.time)/width,y:y(point.net)/height}));
+      intersectionLevels=[...new Map(intersectionPoints.map(point=>[point.net,point])).values()].sort((a,b)=>a.y-b.y);
       const intersections=el('div',undefined,'ledger-intersections');intersections.setAttribute('aria-hidden','true');
       const orderedStamps=stamps.slice().sort((a,b)=>a.minute-b.minute);let nearest=0;
       for(const point of intersectionPoints){
@@ -2970,10 +3005,12 @@ body.trade-text-dimmed .row-grip,body.trade-text-dimmed .hit-mark,body.trade-tex
         const atBat=orderedStamps[nearest]?.row;
         const dot=el(atBat?'button':'span',undefined,'ledger-intersection');
         if(atBat){
-          dot.type='button';dot.dataset.atBatKey=E.identity(atBat);dot.setAttribute('aria-label','Go to at bat '+eventNumbers.get(E.identity(atBat)));dot.title='At bat '+eventNumbers.get(E.identity(atBat));
+          dot.type='button';point.atBatKey=E.identity(atBat);dot.dataset.atBatKey=point.atBatKey;dot.setAttribute('aria-label','Go to at bat '+eventNumbers.get(E.identity(atBat)));dot.title='At bat '+eventNumbers.get(E.identity(atBat));
           dot.addEventListener('click',event=>{
             event.stopPropagation();
-            const card=Array.from($('record-list').querySelectorAll('.trade-record')).find(node=>node.dataset.recordKey===dot.dataset.atBatKey);if(!card)return;
+            const box=plot.getBoundingClientRect(),nearest=event.detail?nearestLedgerPoint(intersectionPoints,(event.clientX-box.left)/box.width,(event.clientY-box.top)/box.height,box.width,box.height,18):point;
+            const key=nearest?.atBatKey||dot.dataset.atBatKey;
+            const card=Array.from($('record-list').querySelectorAll('.trade-record')).find(node=>node.dataset.recordKey===key);if(!card)return;
             card.querySelector('.record-button')?.focus({preventScroll:true});card.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
             card.classList.remove('return-flash');void card.offsetWidth;card.classList.add('return-flash');setTimeout(()=>card.classList.remove('return-flash'),1000);
           });
@@ -2995,21 +3032,13 @@ body.trade-text-dimmed .row-grip,body.trade-text-dimmed .hit-mark,body.trade-tex
       }
       marks._span=end-start;marks._linePoints=samples.map(([time,net])=>[x(time)/width,y(net)/height]);plot.append(marks);
     }
-    if(row&&!stepped){
-      let highest=samples[0],lowest=samples[0];
-      for(const point of samples){if(point[1]>highest[1])highest=point;if(point[1]<lowest[1])lowest=point;}
-      const anchors=[highest,lowest,samples.at(-1)],seen=new Set(),guides=svgEl('g',{class:'trade-level-guides','aria-hidden':'true','pointer-events':'none'});
-      for(const [time,net] of anchors){
-        if(!seen.has(net)&&net!==0){const level=y(net);guides.append(svgEl('line',{x1:0,x2:width,y1:level,y2:level,'vector-effect':'non-scaling-stroke'}));}seen.add(net);
-      }
-      svg.append(guides);
-    }
     const id='path-'+chartSerial++,zero=y(0),defs=svgEl('defs');
     const regions=short?[['gain',zero,height],['loss',0,zero]]:[['gain',0,zero],['loss',zero,height]];
     for(const [suffix,top,bottom] of regions){
       const clip=svgEl('clipPath',{id:id+'-'+suffix,clipPathUnits:'userSpaceOnUse'});clip.append(svgEl('rect',{x:0,y:top,width,height:bottom-top}));defs.append(clip);
     }
-    svg.append(defs,svgEl('line',{x1:full?0:pad,x2:full?width:width-pad,y1:zero,y2:zero,class:'sparkline-zero','vector-effect':'non-scaling-stroke'}));
+    svg.append(defs);
+    if(!row)svg.append(svgEl('line',{x1:pad,x2:width-pad,y1:zero,y2:zero,class:'sparkline-zero','vector-effect':'non-scaling-stroke'}));
     // Generate the path once and reuse it for preview and clipped live replay.
     const points=samples.map(([time,net])=>[x(time),y(net)]);
     let path;
@@ -3030,7 +3059,10 @@ body.trade-text-dimmed .row-grip,body.trade-text-dimmed .hit-mark,body.trade-tex
     const replay=durationReplays.get(svg);
     let trace=svg;
     if(replay){
-      svg.append(svgEl('path',{d:path,class:'sparkline-line replay-ghost','aria-hidden':'true'}));
+      const medianPoints=medianTradeSamples(samples).map(([time,net])=>[x(time),y(net)]);
+      let preview=E.smoothPath(medianPoints);
+      if(full){const first=medianPoints[0][1],last=medianPoints.at(-1)[1];preview=`M 0 ${first} L ${x(start)} ${first}`+preview.replace(/^M [^ ]+ [^ ]+/, '')+` L ${width} ${last}`;}
+      svg.append(svgEl('path',{d:preview,class:'sparkline-line replay-ghost','aria-hidden':'true'}));
       trace=svgEl('g',{class:'replay-trace','aria-hidden':'true'});
       svg.append(trace);replay.trace=trace;staticReplay(svg,replay);
     }
@@ -3120,6 +3152,8 @@ body.trade-text-dimmed .row-grip,body.trade-text-dimmed .hit-mark,body.trade-tex
       if(dayTimeline&&intersectionPoints.length){
         const point=nearestLedgerPoint(intersectionPoints,rx,ry,pixelWidth,pixelHeight);
         if(point)return {time:preciseClockText(point.time),value:moneyR(point.net),snapX:point.x,snapY:point.y,snapped:true};
+        const level=nearestLedgerLevel(intersectionLevels,ry,pixelHeight);
+        if(level)return {time:preciseClockText(start+rx*(end-start)),value:moneyR(level.net),snapY:level.y};
       }
       const fraction=Math.max(0,Math.min(1,(rx*width-xPad)/(width-2*xPad)));
       const time=start+fraction*(end-start),vertical=(ry*height-pad)/(height-2*pad);
@@ -3425,7 +3459,7 @@ body.trade-text-dimmed .row-grip,body.trade-text-dimmed .hit-mark,body.trade-tex
     const section=el('section',undefined,'related-records');section.append(el('h4',title));const list=el('ol',undefined,'execution-list');list.setAttribute('role','list');
     for(const row of rows){const item=el('li'),article=el('article',undefined,'execution-record');article.append(metrics(row,keys));item.append(article);list.append(item);}section.append(list);return section;
   }
-  const hitTypes=[['single','1B','Single'],['double','2B','Double'],['triple','3B','Triple'],['home_run','HR','Home Run'],['strikeout','K','Strikeout']];
+  const hitTypes=[['single','1B','Single'],['double','2B','Double'],['triple','3B','Triple'],['home_run','HR','Home Run'],['strikeout','K','Strikeout'],['walk','BB','Walk']];
   let tradeHits=new Map();
   try{
     const saved=JSON.parse(localStorage.getItem('ledger.hits.v1')||'[]');
@@ -3553,7 +3587,9 @@ body.trade-text-dimmed .row-grip,body.trade-text-dimmed .hit-mark,body.trade-tex
   function recordArticle(row,index){
     const item=el('li'),article=document.createElement('ledger-trade').configure(row,index);
     const grip=el('button',undefined,'row-grip');grip.type='button';grip.title='Drag to reorder · Up/down keys';grip.setAttribute('aria-label','Move event '+eventNumbers.get(E.identity(row)));grip.setAttribute('aria-keyshortcuts','ArrowUp ArrowDown');
-    item.append(article,grip);return item;
+    const actions=el('div',undefined,'row-actions'),mark=article.querySelector('.hit-mark'),popup=article.querySelector('.hit-popover');
+    if(mark)actions.append(mark,popup);actions.append(grip);
+    item.append(article,actions);return item;
   }
   // A single delegated drag handler; move the existing node only on release.
   const rowList=$('record-list');let rowDrag=null;
@@ -3574,7 +3610,7 @@ body.trade-text-dimmed .row-grip,body.trade-text-dimmed .hit-mark,body.trade-tex
   }
   rowList.addEventListener('pointerdown',event=>{
     const grip=event.target.closest('.row-grip');if(!grip||event.button!==0)return;
-    event.preventDefault();grip.focus({preventScroll:true});const item=grip.parentElement;rowDrag={id:event.pointerId,grip,item,y:event.clientY,target:null,after:false,moved:false};grip.setPointerCapture(event.pointerId);
+    event.preventDefault();grip.focus({preventScroll:true});const item=grip.closest('#record-list>li');rowDrag={id:event.pointerId,grip,item,y:event.clientY,target:null,after:false,moved:false};grip.setPointerCapture(event.pointerId);
   });
   rowList.addEventListener('pointermove',event=>{
     const drag=rowDrag;if(!drag||drag.id!==event.pointerId)return;if(!drag.moved&&Math.abs(event.clientY-drag.y)<4)return;
@@ -3587,7 +3623,7 @@ body.trade-text-dimmed .row-grip,body.trade-text-dimmed .hit-mark,body.trade-tex
   });
   function finishRowDrag(event){const drag=rowDrag;if(!drag||drag.id!==event.pointerId)return;rowDrag=null;drag.item.classList.remove('row-moving');document.body.classList.remove('row-dragging');if(drag.target)drag.target.classList.remove('row-drop-before','row-drop-after');if(drag.grip.hasPointerCapture(event.pointerId))drag.grip.releasePointerCapture(event.pointerId);if(event.type==='pointerup'&&drag.target)moveRow(drag.item,drag.target,drag.after);}
   for(const type of ['pointerup','pointercancel','lostpointercapture'])rowList.addEventListener(type,finishRowDrag);
-  rowList.addEventListener('keydown',event=>{const grip=event.target.closest('.row-grip');if(!grip||!['ArrowUp','ArrowDown'].includes(event.key))return;event.preventDefault();const item=grip.parentElement,down=event.key==='ArrowDown',target=down?item.nextElementSibling:item.previousElementSibling;if(target){moveRow(item,target,down);grip.focus({preventScroll:true});}});
+  rowList.addEventListener('keydown',event=>{const grip=event.target.closest('.row-grip');if(!grip||!['ArrowUp','ArrowDown'].includes(event.key))return;event.preventDefault();const item=grip.closest('#record-list>li'),down=event.key==='ArrowDown',target=down?item.nextElementSibling:item.previousElementSibling;if(target){moveRow(item,target,down);grip.focus({preventScroll:true});}});
   function updateEventCharts(){
     document.body.classList.toggle('event-charts-hidden',!eventChartsVisible);
     document.body.classList.toggle('compact-records',!eventChartsVisible||!$('record-list').querySelector('.has-event-chart'));
