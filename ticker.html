@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Ticker | mikeb.work</title>
+  <meta name="description" content="Mike Borsare trades MNQ and makes things." />
+  <meta name="author" content="Mike Borsare" />
+  <link rel="canonical" href="https://mikeb.work/ticker.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Mike Borsare" />
+  <meta property="og:title" content="Ticker | Mike Borsare" />
+  <meta property="og:description" content="Mike Borsare trades MNQ and makes things." />
+  <meta property="og:url" content="https://mikeb.work/ticker.html" />
+  <meta property="og:image" content="https://mikeb.work/social-preview.png" />
+  <meta property="og:image:alt" content="Mike Borsare — mikeb.work" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Ticker | Mike Borsare" />
+  <meta name="twitter:description" content="Mike Borsare trades MNQ and makes things." />
+  <meta name="twitter:image" content="https://mikeb.work/social-preview.png" />
+  <meta name="twitter:image:alt" content="Mike Borsare — mikeb.work" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #000000;
+      --text: #c0c0c0;
+      --stamp: #888888;
+      --seal: #eaffea;
+      --sell: #ffaaaa;
+    }
+
+    @font-face {
+      font-family: 'ComicMono';
+      src: url('/fonts/ComicMono-Regular.woff') format('woff');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    html {
+      font-size: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'ComicMono', monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem 1rem 4rem;
+      overflow-x: clip;
+    }
+
+    body.instrument-nq {
+      --bg: #000000;
+      --text: #c0c0c0;
+      --stamp: #888888;
+      --seal: #eaffea;
+      --sell: #ffaaaa;
+    }
+
+    body.instrument-es {
+      --bg: #ffffff;
+      --text: #000000;
+      --stamp: #666666;
+      --seal: #000000;
+      --sell: #aa0000;
+    }
+
+    h2 {
+      color: var(--text);
+      margin-bottom: 0.8rem;
+      font-size: 1.2rem;
+      letter-spacing: 0.03em;
+    }
+
+    a {
+      color: var(--seal);
+      text-decoration: none;
+    }
+
+    a:hover {
+      color: var(--text);
+    }
+
+    pre {
+      color: var(--text);
+    }
+
+    /* ── top bar ── */
+    .top-bar {
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-direction: column;
+      color: var(--stamp);
+      margin-bottom: 1.5rem;
+      gap: 1rem;
+    }
+
+    .top-bar a {
+      color: var(--stamp);
+      text-decoration: none;
+    }
+
+    .top-bar a:hover {
+      color: var(--text);
+    }
+
+    /* ── sections ── */
+    .section {
+      width: calc(100% + 2rem);
+      max-width: none;
+      margin: 2rem -1rem;
+      gap: .5rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      text-align: center;
+    }
+
+    .ascii {
+      line-height: 1;
+    }
+
+    .data-grid {
+      width: 100%;
+      display: block;
+    }
+
+    .data-block {
+      border: 1px solid var(--stamp);
+      padding: .5rem;
+      font-size: .7rem;
+    }
+
+    .data-row {
+      display: flex;
+      justify-content: space-between;
+      white-space: nowrap;
+      gap: .5rem;
+    }
+
+    .data-row span:first-child {
+      color: var(--stamp);
+      min-width: 55px;
+    }
+
+    .outlier,
+    .outlier-soft {
+      color: var(--bg);
+      background-color: var(--seal);
+      font-weight: bold;
+    }
+
+    .timing-stamp {
+      font-size: .6rem;
+      color: var(--stamp);
+      margin-bottom: .5rem;
+    }
+
+    button {
+      background: transparent;
+      border-radius: 1rem;
+      border: 1px solid currentColor;
+      color: inherit;
+      font-family: 'ComicMono', monospace;
+      font-size: clamp(.5rem, 4vw, 1rem);
+      padding: clamp(.5rem, 3vw, 1rem);
+      cursor: pointer;
+      flex: 1;
+      max-width: 200px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .active {
+      border: 2px solid var(--seal);
+    }
+
+    .ticker-filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+    }
+
+    .ticker-filters > div {
+      display: flex;
+      gap: .5rem;
+    }
+
+    .ticker-filters button {
+      padding: .55rem .8rem;
+      font-size: .85rem;
+      border-width: 2px;
+      border-color: var(--stamp);
+    }
+
+    .ticker-filters button.active {
+      border-color: var(--seal);
+      color: var(--seal);
+    }
+
+    /* ── mode switches ── */
+    .mode-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      color: var(--stamp);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .mode-switch input {
+      width: 1rem;
+      height: 1rem;
+      accent-color: currentColor;
+    }
+
+    body.speculator-mode {
+      --bg: #0b0b0b;
+      --text: #d8d0b8;
+      --stamp: #8d8675;
+      --seal: #d8d0b8;
+      --sell: #d8d0b8;
+    }
+
+    body.speculator-mode .section {
+      gap: 0;
+    }
+
+    .tape-window {
+      width: 100%;
+      margin-top: 1rem;
+    }
+
+    .tape-copy {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+      align-items: stretch;
+      gap: 0;
+    }
+
+    body.speculator-mode .data-grid {
+      display: block;
+      width: 100%;
+      margin: 0;
+      background: #ddd6c3;
+      color: #151515;
+    }
+
+    body.speculator-mode .tape-copy {
+      padding: 0;
+    }
+
+    body.speculator-mode .data-block {
+      border: 0;
+      border-bottom: 1px dashed rgba(0, 0, 0, .28);
+      padding: .25rem .5rem;
+      border-right: 1px dashed rgba(0, 0, 0, .16);
+      font-size: .7rem;
+    }
+
+    body.speculator-mode .data-row {
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    body.speculator-mode .data-row span:first-child {
+      min-width: auto;
+      color: #625e54;
+    }
+
+    body.speculator-mode .outlier,
+    body.speculator-mode .outlier-soft {
+      color: #ddd6c3;
+      background: #151515;
+      padding: 0 .2rem;
+    }
+
+    .campaign-panel {
+      width: min(100%, 860px);
+      text-align: center;
+      margin: 1rem 0 0;
+      font-size: .8rem;
+      line-height: 1.6;
+      color: var(--text);
+    }
+
+    .campaign-filter {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      color: var(--stamp);
+      font-size: .65rem;
+      margin-bottom: .5rem;
+    }
+
+    .campaign-filter input {
+      width: 9ch;
+      min-width: 4.5rem;
+      min-height: 2rem;
+      padding: .35rem .5rem;
+      background: transparent;
+      border: 1px solid currentColor;
+      color: var(--text);
+      font: inherit;
+      font-size: .85rem;
+      text-align: center;
+      appearance: textfield;
+      -moz-appearance: textfield;
+    }
+
+    .campaign-filter input::-webkit-inner-spin-button,
+    .campaign-filter input::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .campaign-path {
+      font-size: .72rem;
+      overflow-wrap: anywhere;
+    }
+
+    .campaign-mark {
+      font-size: .55rem;
+      margin-top: .2rem;
+      text-align: left;
+      padding-left: .35rem;
+      border-left: 2px solid currentColor;
+      color: var(--seal);
+    }
+
+    body.speculator-mode .campaign-mark {
+      color: #151515;
+      background: rgba(0,0,0,.06);
+    }
+
+    .campaign-mark[hidden] {
+      display: none;
+    }
+
+    .sentinel {
+      min-height: 1px;
+      width: 100%;
+      font-size: .65rem;
+      text-align: center;
+      color: inherit;
+    }
+
+    .sentinel:not(:empty) {
+      padding: .65rem .5rem;
+    }
+
+    .sentinel button {
+      font-size: inherit;
+      padding: .3rem .6rem;
+    }
+
+    /* Keep ASCII rows aligned while centering the complete logo. */
+    pre.mike-logo {
+      width: max-content;
+      margin-inline: auto;
+      text-align: left;
+      white-space: pre;
+      font-family: Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+      letter-spacing: 0;
+      line-height: 1;
+    }
+  </style>
+</head>
+
+<body class="instrument-nq">
+
+  <div class="top-bar">
+    <a href="//mikeb.work">mikeb.work</a>
+    <a href="/journal.html">Journal</a>
+    <div class="ticker-filters">
+      <div id="symbolTabs" role="group" aria-label="Instrument">
+        <button type="button" class="tab active" data-symbol="NQ" aria-pressed="true">NQ</button>
+        <button type="button" class="tab" data-symbol="ES" aria-pressed="false">ES</button>
+      </div>
+      <div id="intervalTabs" role="group" aria-label="Tape interval">
+        <button type="button" class="interval-tab active" data-minutes="1" aria-pressed="true">1m</button>
+        <button type="button" class="interval-tab" data-minutes="5" aria-pressed="false">5m</button>
+        <button type="button" class="interval-tab" data-minutes="30" aria-pressed="false">30m</button>
+      </div>
+    </div>
+
+    <div style="display:flex; gap: 1.5rem">
+      <label class="mode-switch">
+        <input id="speculatorMode" type="checkbox" />
+        <span>Speculator</span>
+      </label>
+      <label class="mode-switch">
+        <input id="audioToggle" type="checkbox" />
+        <span>Sound</span>
+      </label>
+    </div>
+
+  </div>
+
+  <div id="marketStatus"
+    style="display:none; max-width:860px; margin:1rem 0 0; font-size:.8rem; color:var(--stamp);">
+    Trading is paused
+  </div>
+
+  <div class="campaign-panel">
+    <label class="campaign-filter">Swing pts
+      <input type="number" id="swingPts" min="0.25" max="1000" step="0.25" inputmode="decimal" />
+    </label>
+    <div id="campaignPath" class="campaign-path">Waiting for tape…</div>
+    <div id="campaignDetail"></div>
+  </div>
+
+  <div class="section">
+    <h2 id="clock"> </h2>
+    <div class="timing-stamp">
+      <span id="lastStamp">Last fetch: —</span>
+      <span id="countdown"></span>
+    </div>
+    <div class="tape-window" id="tapeWindow">
+      <div class="data-grid" id="dataGrid"></div>
+    </div>
+  </div>
+
+  <pre id="prime-logo" class="ascii mike-logo" style="font-size:0.4rem; margin-top:9rem;">
+ ███▄ ▄███▓ ██▓ ██ ▄█▀▓█████
+▓██▒▀█▀ ██▒▓██▒ ██▄█▒ ▓█   ▀
+▓██    ▓██░▒██▒▓███▄░ ▒███
+▒██    ▒██ ░██░▓██ █▄ ▒▓█  ▄
+▒██▒   ░██▒░██░▒██▒ █▄░▒████▒
+░ ▒░   ░  ░░▓  ▒ ▒▒ ▓▒░░ ▒░ ░
+░  ░      ░ ▒ ░░ ░▒ ▒░ ░ ░  ░
+░      ░    ▒ ░░ ░░ ░    ░
+       ░    ░  ░  ░      ░  ░
+</pre>
+
+  <script>
+    let SYMBOL = "NQ";
+    // Older caches contain inferred, not exchange-stamped timestamps.
+    const STORAGE_KEY_BASE = 'primeWeatherHistoryV2';
+    const SPECULATOR_MODE_KEY = 'fieldSpeculatorMode';
+    const AUDIO_KEY = 'fieldAudioEnabled';
+    const INTERVAL_KEY = 'tickerIntervalMinutes';
+    const INTERVALS = [1, 5, 30];
+    const savedInterval = Number(localStorage.getItem(INTERVAL_KEY));
+    let intervalMinutes = INTERVALS.includes(savedInterval) ? savedInterval : 1;
+    const MINUTE_MS = 60000;
+    const PAGE_SIZE = 120;
+    const CACHE_CAP = 120;
+    const WEATHER_URL = 'https://weather.mborsare.workers.dev/prime/weather';
+
+    // ── Audio Setup ─────────────────────────────
+    const audioToggle = document.getElementById('audioToggle');
+    const tickSound = new Audio('/backoffice/the-stacks/tickertape.m4a');
+
+    function playMechanicalTick() {
+      if (audioToggle.checked) {
+        tickSound.currentTime = 0;
+        tickSound.play().catch(e => console.log("Audio awaiting interaction"));
+      }
+    }
+
+    function storageKey() {return `${STORAGE_KEY_BASE}_${SYMBOL}`;}
+
+    const ET_TZ = "America/New_York";
+
+
+    let rawHistoricalData = [];
+    let displayHistoricalData = [];
+    let visibleItemCount = 0;
+    let observer = null;
+    let pendingHistory = null;
+    let historyReady = false;
+    let historyCursor = null;
+    let historyDone = false;
+    let historyError = false;
+
+    const dateFormat = new Intl.DateTimeFormat('en-US', {
+      timeZone: ET_TZ, month: 'numeric', day: 'numeric'
+    });
+    const timeFormat = new Intl.DateTimeFormat('en-US', {
+      timeZone: ET_TZ, hour: 'numeric', minute: '2-digit'
+    });
+
+    function setInstrumentClass() {
+      document.body.classList.toggle('instrument-nq', SYMBOL === 'NQ');
+      document.body.classList.toggle('instrument-es', SYMBOL === 'ES');
+    }
+
+    function initLazyLoad() {
+      if (observer) observer.disconnect();
+      const nextObserver = new IntersectionObserver((entries) => {
+        if (observer === nextObserver && entries[0]?.isIntersecting) loadMoreTape();
+      }, {rootMargin: '600px'});
+      observer = nextObserver;
+    }
+
+    function getStats(rows = displayHistoricalData) {
+      const ranges = rows.map(h => h.range).filter(r => r !== undefined && r !== null);
+      let mean = 0, std = 0;
+      if (ranges.length > 0) {
+        mean = ranges.reduce((a, b) => a + b, 0) / ranges.length;
+        const variance = ranges.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / ranges.length;
+        std = Math.sqrt(variance);
+      }
+      return {mean, std};
+    }
+    // Observed directional changes from minute midpoints, not order-flow signals.
+    // A continuation is confirmed only after price exceeds the first leg's extreme.
+    const swingInput = document.getElementById('swingPts');
+
+    function swingDefault() {return SYMBOL === 'ES' ? 2.5 : 10;}
+    function swingThreshold() {
+      const value = Number(swingInput.value);
+      return Number.isFinite(value) && value >= .25 && value <= 1000 ? value : swingDefault();
+    }
+    function restoreSwingThreshold() {
+      const stored = Number(localStorage.getItem(`fieldSwingPts_${SYMBOL}`));
+      swingInput.value = Number.isFinite(stored) && stored >= .25 && stored <= 1000 ? stored : swingDefault();
+    }
+
+    function detectCampaigns(rows, threshold, interval = 1) {
+      const maxGap = Math.max(15, interval) * MINUTE_MS;
+      let legs = [];
+      const campaigns = [];
+      function evaluateLegs() {
+        for (let i = 2; i < legs.length; i++) {
+          const first = legs[i - 2], relief = legs[i - 1], resume = legs[i];
+          if (first.dir !== resume.dir || first.dir === relief.dir) continue;
+          const dir = first.dir;
+          const firstMove = (first.end.price - first.start.price) * dir;
+          const reliefMove = (relief.start.price - relief.end.price) * dir;
+          if (reliefMove >= firstMove) continue;
+          if ((resume.end.price - first.end.price) * dir <= 0) continue;
+          let breakIndex = resume.start.index + 1;
+          while (breakIndex <= resume.end.index &&
+                 (rows[breakIndex].price - first.end.price) * dir <= 0) breakIndex++;
+          if (breakIndex > resume.end.index) continue;
+          campaigns.push({first, relief, resume, confirmedAt: rows[breakIndex].ts});
+        }
+        legs = [];
+      }
+
+      let pivot = null, low = null, high = null, extreme = null, direction = 0;
+      const closeLeg = () => {
+        if (pivot && extreme && direction && extreme.index > pivot.index)
+          legs.push({start: pivot, end: extreme, dir: direction});
+      };
+
+      for (let i = 0; i < rows.length; i++) {
+        const point = {...rows[i], index: i};
+        // Do not connect a Friday extreme with a Sunday reopening.
+        if (!pivot || (i > 0 && point.ts - rows[i-1].ts > maxGap)) {
+          if (pivot) {closeLeg(); evaluateLegs();}
+          pivot = low = high = extreme = point;
+          direction = 0;
+          continue;
+        }
+        if (direction === 0) {
+          if (point.price < low.price) low = point;
+          if (point.price > high.price) high = point;
+          if (point.price - low.price >= threshold) {
+            pivot = low; extreme = point; direction = 1;
+          } else if (high.price - point.price >= threshold) {
+            pivot = high; extreme = point; direction = -1;
+          }
+          continue;
+        }
+        if ((point.price - extreme.price) * direction > 0) {
+          extreme = point;
+        } else if ((extreme.price - point.price) * direction >= threshold) {
+          closeLeg();
+          pivot = extreme;
+          extreme = point;
+          direction = -direction;
+        }
+      }
+      closeLeg();
+      evaluateLegs();
+      return campaigns;
+    }
+
+    function formatPoints(value) {
+      return Number(value.toFixed(2)).toString();
+    }
+
+    function legText(leg) {
+      const points = formatPoints(Math.abs(leg.end.price - leg.start.price));
+      const minutes = Math.round((leg.end.ts - leg.start.ts) / MINUTE_MS);
+      return `${leg.dir > 0 ? '+' : '−'}${points} / ${minutes}m`;
+    }
+
+    function campaignText(campaign) {
+      return [campaign.first, campaign.relief, campaign.resume].map(legText).join(' · ');
+    }
+
+    function campaignPath(campaign) {
+      const start = campaign.first.start;
+      const date = new Date(start.ts);
+      const time = dateFormat.format(date) + ' ' +
+        timeFormat.format(date).replace(' AM', 'a').replace(' PM', 'p');
+      return time + ' · ' + [start, campaign.first.end, campaign.relief.end, campaign.resume.end]
+        .map(point => formatPoints(point.price)).join(' → ');
+    }
+
+    function renderCampaignSummary(campaigns) {
+      const latest = campaigns.at(-1);
+      document.getElementById('campaignPath').textContent = latest
+        ? campaignPath(latest) : 'No confirmed continuation in loaded tape';
+      document.getElementById('campaignDetail').textContent = latest
+        ? (latest.first.dir > 0 ? 'Up ' : 'Down ') + campaignText(latest) : '';
+    }
+
+    function createDataBlock(item) {
+      const block = document.createElement('div');
+      block.className = 'data-block';
+      block.dataset.ts = item.ts;
+      const row = document.createElement('div');
+      row.className = 'data-row';
+      const timeSpan = document.createElement('span');
+      const date = new Date(item.ts);
+      timeSpan.textContent = dateFormat.format(date) + ' ' +
+        timeFormat.format(date).replace(' AM', 'a').replace(' PM', 'p');
+      timeSpan.title = date.toLocaleString('en-US', {timeZone: ET_TZ});
+      row.appendChild(timeSpan);
+      row.appendChild(document.createElement('span'));
+      block.appendChild(row);
+      const marker = document.createElement('div');
+      marker.className = 'campaign-mark';
+      marker.hidden = true;
+      block.appendChild(marker);
+      return block;
+    }
+
+    function updateDataBlock(block, item, mean, std, previousPrice) {
+      const timeSpan = block.firstElementChild.firstElementChild;
+      const title = new Date(item.ts).toLocaleString('en-US', {timeZone: ET_TZ});
+      timeSpan.title = intervalMinutes === 1 ? title :
+        `${title} · ${item.samples}/${intervalMinutes} minute samples`;
+      const valSpan = block.firstElementChild.lastElementChild;
+      const direction = previousPrice === null || item.price === previousPrice
+        ? '..' : item.price > previousPrice ? 'up' : 'dn';
+      const text = item.range == null ? item.price.toFixed(2) :
+        `${item.price.toFixed(2)} ${direction} ${item.range.toFixed(2).padStart(5, '\u00A0')}`;
+      const style = item.range > mean + 2 * std ? 'outlier' :
+        item.range > mean + std ? 'outlier-soft' : '';
+      if (valSpan.textContent !== text) valSpan.textContent = text;
+      if (valSpan.className !== style) valSpan.className = style;
+    }
+
+    function refreshSentinel() {
+      const sentinel = document.querySelector('.sentinel');
+      if (!sentinel) return;
+      sentinel.textContent = '';
+      if (pendingHistory) {
+        sentinel.textContent = 'Loading older tape…';
+      } else if (historyError) {
+        const retry = document.createElement('button');
+        retry.textContent = 'Retry loading tape';
+        retry.onclick = () => {
+          historyError = false;
+          fetchHistoryPage(!historyReady);
+        };
+        sentinel.appendChild(retry);
+      } else if (historyDone && visibleItemCount >= displayHistoricalData.length) {
+        sentinel.textContent = 'End of available history';
+      }
+    }
+
+    function observeSentinel() {
+      const sentinel = document.querySelector('.sentinel');
+      if (!sentinel) return;
+      if (observer) observer.disconnect();
+      if (historyReady && !pendingHistory && !historyError &&
+          (visibleItemCount < displayHistoricalData.length || !historyDone)) {
+        initLazyLoad();
+        observer.observe(sentinel);
+      } else {
+        observer = null;
+      }
+    }
+
+    function rebuildVisibleDom(chunkSize = 60) {
+      const grid = document.getElementById('dataGrid');
+      if (!grid) return;
+      if (observer) observer.disconnect();
+      observer = null;
+      visibleItemCount = 0;
+      grid.innerHTML = '';
+      const primary = document.createElement('div');
+      primary.className = 'tape-copy';
+      grid.appendChild(primary);
+      const sentinel = document.createElement('div');
+      sentinel.className = 'sentinel';
+      sentinel.setAttribute('aria-live', 'polite');
+      grid.appendChild(sentinel);
+      renderVisibleRows(chunkSize);
+    }
+
+    // Reconcile by interval instead of replacing the whole DOM on a live poll.
+    // Older rows remain in place while new history is appended at the bottom.
+    function renderVisibleRows(count, displayRows = aggregateRows(rawHistoricalData, intervalMinutes)) {
+      displayHistoricalData = displayRows;
+      const primary = document.querySelector('.tape-copy');
+      if (!primary) return;
+      const size = Math.min(count, displayHistoricalData.length);
+      const existing = new Map(Array.from(primary.children, block => [Number(block.dataset.ts), block]));
+      const {mean, std} = getStats();
+      const campaigns = detectCampaigns(displayHistoricalData, swingThreshold(), intervalMinutes);
+      renderCampaignSummary(campaigns);
+      const byTimestamp = new Map(campaigns.map(c => [c.confirmedAt, c]));
+      for (let n = 0; n < size; n++) {
+        const i = displayHistoricalData.length - 1 - n;
+        const item = displayHistoricalData[i];
+        const block = existing.get(item.ts) || createDataBlock(item);
+        const previousPrice = i > 0 ? displayHistoricalData[i - 1].price : null;
+        updateDataBlock(block, item, mean, std, previousPrice);
+        const marker = block.lastElementChild;
+        const campaign = byTimestamp.get(item.ts);
+        const markText = campaign ? campaignText(campaign) : '';
+        if (marker.textContent !== markText) marker.textContent = markText;
+        marker.hidden = !campaign;
+        if (campaign) marker.title = campaignPath(campaign);
+        const current = primary.children[n];
+        if (current !== block) primary.insertBefore(block, current || null);
+        existing.delete(item.ts);
+      }
+      for (const block of existing.values()) block.remove();
+      visibleItemCount = size;
+      refreshSentinel();
+      observeSentinel();
+    }
+
+    function loadMoreTape() {
+      if (!historyReady || pendingHistory || historyError) return;
+      if (visibleItemCount < displayHistoricalData.length) {
+        renderVisibleRows(visibleItemCount + PAGE_SIZE);
+      } else if (!historyDone) {
+        fetchHistoryPage();
+      }
+    }
+
+    function setSpeculatorMode(enabled) {
+      document.body.classList.toggle('speculator-mode', enabled);
+      localStorage.setItem(SPECULATOR_MODE_KEY, enabled ? '1' : '0');
+    }
+
+    // ── storage ─────────────────────────────────
+    function normalizeRows(rows) {
+      const minutes = new Map();
+      for (const row of rows) {
+        if (!row || !Number.isSafeInteger(row.ts) || row.ts <= 0 ||
+            !Number.isFinite(row.price)) continue;
+        const ts = Math.floor(row.ts / MINUTE_MS) * MINUTE_MS;
+        minutes.set(ts, {ts, price: row.price,
+          range: Number.isFinite(row.range) ? row.range : null});
+      }
+      return [...minutes.values()].sort((a, b) => a.ts - b.ts);
+    }
+
+    // The Worker supplies minute midpoint and full high-low range, from which
+    // the original high and low are recovered. Aggregate by time bucket rather
+    // than taking every fifth/thirtieth item, so gaps do not shift the clock.
+    function aggregateRows(rows, interval) {
+      if (interval === 1) return rows;
+      const duration = interval * MINUTE_MS;
+      const buckets = new Map();
+
+      for (const row of rows) {
+        const ts = Math.floor(row.ts / duration) * duration;
+        const known = Number.isFinite(row.range) && row.range >= 0;
+        const half = known ? row.range / 2 : 0;
+        const hi = row.price + half;
+        const lo = row.price - half;
+        const bucket = buckets.get(ts);
+
+        if (bucket) {
+          bucket.hi = Math.max(bucket.hi, hi);
+          bucket.lo = Math.min(bucket.lo, lo);
+          bucket.completeRange = bucket.completeRange && known;
+          bucket.samples++;
+        } else {
+          buckets.set(ts, {ts, hi, lo, completeRange: known, samples: 1});
+        }
+      }
+
+      return [...buckets.values()].map(bucket => ({
+        ts: bucket.ts,
+        price: (bucket.hi + bucket.lo) / 2,
+        range: bucket.completeRange ? bucket.hi - bucket.lo : null,
+        samples: bucket.samples
+      })).sort((a, b) => a.ts - b.ts);
+    }
+
+    function updateIntervalButtons() {
+      document.querySelectorAll('.interval-tab').forEach(button => {
+        const selected = Number(button.dataset.minutes) === intervalMinutes;
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', String(selected));
+      });
+    }
+
+    function selectInterval(minutes) {
+      if (!INTERVALS.includes(minutes) || minutes === intervalMinutes) return;
+      intervalMinutes = minutes;
+      localStorage.setItem(INTERVAL_KEY, String(minutes));
+      updateIntervalButtons();
+      renderVisibleRows(60);
+    }
+
+    function loadHistory() {
+      try {
+        const rows = JSON.parse(localStorage.getItem(storageKey()));
+        return normalizeRows(Array.isArray(rows) ? rows : []).slice(-CACHE_CAP);
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory() {
+      try {
+        // Only a small warm-start cache. Historical pages are never capped in RAM.
+        localStorage.setItem(storageKey(), JSON.stringify(rawHistoricalData.slice(-CACHE_CAP)));
+      } catch {}
+    }
+
+    function snapshotRows(data) {
+      if (!Array.isArray(data?.priceSeries)) return [];
+      return normalizeRows(data.priceSeries.flatMap((bar, i) => {
+        if (!bar || !Number.isSafeInteger(bar.ts) ||
+            !Number.isFinite(bar.hi) || !Number.isFinite(bar.lo)) return [];
+        const range = data.rangeSeries?.[i];
+        return [{ts: bar.ts, price: (bar.hi + bar.lo) / 2,
+          range: Number.isFinite(range) ? range : bar.hi - bar.lo}];
+      }));
+    }
+
+    async function fetchHistoryPage(initial = false) {
+      if (pendingHistory || (!initial && historyDone)) return;
+      const symbol = SYMBOL;
+      const before = initial ? Date.now() :
+        (historyCursor ?? rawHistoricalData[0]?.ts ?? Date.now());
+      const request = {symbol, controller: new AbortController()};
+      pendingHistory = request;
+      historyError = false;
+      refreshSentinel();
+      observeSentinel();
+      try {
+        const requestLimit = intervalMinutes === 1 ? PAGE_SIZE : 240;
+        const url = `${WEATHER_URL}/${symbol}/history?before=${before}&limit=${requestLimit}`;
+        const response = await fetch(url, {cache: 'no-store', signal: request.controller.signal});
+        if (!response.ok) throw new Error(`History ${response.status}`);
+        const data = await response.json();
+        if (pendingHistory !== request || SYMBOL !== symbol) return;
+        if (data.instrument !== symbol || !Array.isArray(data.rows) ||
+            !(data.nextBefore === null || (Number.isSafeInteger(data.nextBefore) &&
+                data.nextBefore > 0 && data.nextBefore < before))) {
+          throw new Error('Invalid history response');
+        }
+        const rows = normalizeRows(data.rows).filter(row => row.ts < before);
+        // Historical requests never overwrite a more recent live revision.
+        rawHistoricalData = normalizeRows([...rows, ...(historyReady ? rawHistoricalData : [])]);
+        const wasReady = historyReady;
+        historyReady = true;
+        historyCursor = data.nextBefore;
+        historyDone = data.nextBefore === null;
+        if (!wasReady) saveHistory();
+        renderVisibleRows(wasReady ? visibleItemCount + PAGE_SIZE : 60);
+      } catch (err) {
+        if (pendingHistory === request && err.name !== 'AbortError') {
+          historyError = true;
+          console.error('Failed to fetch tape history', err);
+        }
+      } finally {
+        if (pendingHistory === request) {
+          pendingHistory = null;
+          refreshSentinel();
+          observeSentinel();
+        }
+      }
+    }
+
+    // ── clock + countdown ───────────────────────
+    let nextFetch = Date.now() + 60000;
+    (function () {
+      const clockEl = document.getElementById('clock');
+      const countdownEl = document.getElementById('countdown');
+      const tick = () => {
+        clockEl.textContent = new Date().toLocaleString();
+        const remaining = Math.max(0, Math.round((nextFetch - Date.now()) / 1000));
+        countdownEl.textContent = remaining > 0 ? ` [${remaining}s]` : '';
+      };
+      tick();
+      setInterval(tick, 1000);
+    })();
+
+    // ── market hours ────────────────────────────
+    function etParts(date) {
+      const parts = new Intl.DateTimeFormat("en-US", {timeZone: ET_TZ, weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false}).formatToParts(date);
+      const get = t => parts.find(p => p.type === t)?.value;
+      return {weekday: get("weekday"), hour: Number(get("hour"))};
+    }
+    function isClosedET(date) {
+      const p = etParts(date);
+      if (["Mon", "Tue", "Wed", "Thu"].includes(p.weekday) && p.hour === 17) return true;
+      if (p.weekday === "Fri" && p.hour >= 18) return true;
+      if (p.weekday === "Sat") return true;
+      if (p.weekday === "Sun" && p.hour < 18) return true;
+      return false;
+    }
+    function nextOpenMinute(date) {
+      let t = new Date(date.getTime());
+      while (isClosedET(t)) {t = new Date(t.getTime() + 60000);}
+      return t;
+    }
+    function computeNextFetch(asOf) {return nextOpenMinute(new Date(asOf)).getTime();}
+
+    // ── live tape update ───────────────────────
+    function updateUI(data) {
+      const timeString = new Date(data.asOf).toLocaleTimeString('en-US', {timeZone: ET_TZ});
+      document.getElementById('lastStamp').textContent = `Last fetch: ${timeString}`;
+      nextFetch = computeNextFetch(data.asOf);
+
+      const rows = snapshotRows(data);
+      if (!rows.length) {
+        // The new Worker sends true bar timestamps; do not invent times.
+        if (!historyReady && !pendingHistory) fetchHistoryPage(true);
+        return;
+      }
+
+      const previousLatest = historyReady ? rawHistoricalData.at(-1)?.ts : undefined;
+      const previousDisplayLatest = historyReady ? displayHistoricalData.at(-1)?.ts : undefined;
+      const fresh = !historyReady;
+      rawHistoricalData = normalizeRows([...(fresh ? [] : rawHistoricalData), ...rows]);
+      historyReady = true;
+      const displayRows = aggregateRows(rawHistoricalData, intervalMinutes);
+      const added = previousDisplayLatest === undefined ? 0 :
+        displayRows.filter(row => row.ts > previousDisplayLatest).length;
+      saveHistory();
+      renderVisibleRows(fresh ? 60 : Math.max(60, visibleItemCount + added), displayRows);
+      if (previousLatest !== undefined && rawHistoricalData.at(-1)?.ts > previousLatest) playMechanicalTick();
+    }
+
+    // ── market status ────────────────────────────
+    function updateMarketStatus() {
+      const statusEl = document.getElementById('marketStatus');
+      const now = new Date();
+      const closed = isClosedET(now);
+      statusEl.style.display = closed ? 'block' : 'none';
+      if (closed) document.getElementById('countdown').textContent = ' (Market closed)';
+      return !closed;
+    }
+
+    let pendingRequest = null;
+    async function fetchWeather() {
+      if (!updateMarketStatus()) {
+        if (!historyReady && !historyError && !pendingHistory) fetchHistoryPage(true);
+        return;
+      }
+      const symbol = SYMBOL;
+      if (pendingRequest?.symbol === symbol) return;
+      if (pendingRequest) pendingRequest.controller.abort();
+      const request = {symbol, controller: new AbortController()};
+      pendingRequest = request;
+      try {
+        const res = await fetch(`${WEATHER_URL}/${symbol}`, {
+          cache: 'no-store',
+          signal: request.controller.signal
+        });
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (pendingRequest === request && SYMBOL === symbol) updateUI(data);
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          console.error('Failed to fetch weather data');
+          if (pendingRequest === request && SYMBOL === symbol && !historyReady && !pendingHistory) fetchHistoryPage(true);
+        }
+      } finally {
+        if (pendingRequest === request) pendingRequest = null;
+      }
+    }
+
+    function hydrateFromStorage() {
+      if (pendingHistory) pendingHistory.controller.abort();
+      pendingHistory = null;
+      if (pendingRequest) pendingRequest.controller.abort();
+      pendingRequest = null;
+      historyReady = false;
+      historyCursor = null;
+      historyDone = false;
+      historyError = false;
+      rawHistoricalData = loadHistory();
+      restoreSwingThreshold();
+      rebuildVisibleDom();
+    }
+
+    // ── Event bindings ──────────────────────────
+    const speculatorToggle = document.getElementById('speculatorMode');
+    const savedSpeculatorMode = localStorage.getItem(SPECULATOR_MODE_KEY) === '1';
+    speculatorToggle.checked = savedSpeculatorMode;
+    document.body.classList.toggle('speculator-mode', savedSpeculatorMode);
+    speculatorToggle.addEventListener('change', () => setSpeculatorMode(speculatorToggle.checked));
+
+    // Audio binding
+    const savedAudio = localStorage.getItem(AUDIO_KEY) === '1';
+    audioToggle.checked = savedAudio;
+    audioToggle.addEventListener('change', () => localStorage.setItem(AUDIO_KEY, audioToggle.checked ? '1' : '0'));
+
+    swingInput.addEventListener('change', () => {
+      swingInput.value = swingThreshold();
+      localStorage.setItem(`fieldSwingPts_${SYMBOL}`, String(swingThreshold()));
+      renderVisibleRows(Math.max(60, visibleItemCount));
+    });
+
+    updateIntervalButtons();
+    document.querySelectorAll('.interval-tab').forEach(button => {
+      button.onclick = () => selectInterval(Number(button.dataset.minutes));
+    });
+
+    hydrateFromStorage();
+    function tickSystem() {fetchWeather();}
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.onclick = () => {
+        SYMBOL = tab.dataset.symbol;
+        document.querySelectorAll(".tab").forEach(t => {
+          t.classList.toggle("active", t === tab);
+          t.setAttribute('aria-pressed', String(t === tab));
+        });
+        setInstrumentClass();
+        const grid = document.getElementById("dataGrid");
+        if (grid) grid.innerHTML = "";
+        hydrateFromStorage();
+        fetchWeather();
+      }
+    });
+
+    tickSystem();
+    setInterval(tickSystem, 60000);
+  </script>
+</body>
+
+</html>
