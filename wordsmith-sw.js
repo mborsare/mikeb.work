@@ -3,14 +3,10 @@ const shellCache='wordsmith-shell-v1',shellFiles=['/wordsmith.html','/backoffice
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(shellCache);await Promise.all(shellFiles.map(async file=>{try{const response=await fetch(file,{cache:'reload',credentials:'same-origin',redirect:'error'});if(response.ok)await cache.put(file,response);}catch{}}));await self.skipWaiting();})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('wordsmith-shell-')&&key!==shellCache)await caches.delete(key);await self.clients.claim();})()));
 self.addEventListener('fetch',event=>{const url=new URL(event.request.url);if(event.request.method!=='GET'||url.origin!==self.location.origin||!shellFiles.includes(url.pathname))return;event.respondWith((async()=>{const cache=await caches.open(shellCache),saved=await cache.match(url.pathname),controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000),network=fetch(event.request,{signal:controller.signal}).then(async response=>{if(response.ok&&!response.redirected)await cache.put(url.pathname,response.clone());return response;}).finally(()=>clearTimeout(timer));if(saved){const quick=await Promise.race([network.catch(()=>null),new Promise(resolve=>setTimeout(()=>resolve(null),250))]);if(quick)return quick;event.waitUntil(network.catch(()=>{}));return saved;}try{return await network;}catch{return new Response('Open Wordsmith once online to prepare it for offline use.',{status:503,headers:{'Content-Type':'text/plain'}});}})());});
-async function updateTurnBadge(data){
- if(typeof self.navigator?.setAppBadge!=='function')return;
- let needed=typeof data.yourTurn==='boolean'?data.yourTurn:data.kind==='reminder'?true:undefined;
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3000);
- // A background login expiry cannot disprove the server's push turn hint.
- try{const response=await fetch('/api/wordsmith',{credentials:'same-origin',cache:'no-store',signal:controller.signal});if(response.ok){const view=await response.json();if(typeof view.phase==='string')needed=view.phase==='playing'&&view.turn===view.me;}}catch{}finally{clearTimeout(timer);}
- if(needed===undefined)return;
- try{if(needed)await self.navigator.setAppBadge(1);else if(typeof self.navigator.clearAppBadge==='function')await self.navigator.clearAppBadge();else await self.navigator.setAppBadge(0);}catch{}
-}
-self.addEventListener('push',event=>{let data={};try{data=event.data.json();}catch{}event.waitUntil(Promise.all([self.registration.showNotification('Wordsmith',{body:data.body||'Your move.',tag:data.kind==='move'?'wordsmith-move':'wordsmith-reminder',renotify:true,icon:'/backoffice/wordsmith/icon-192.png',data:{url:'/wordsmith.html'}}),updateTurnBadge(data)]));});
+self.addEventListener('push',event=>{
+ let data={};try{const parsed=event.data?.json();if(parsed&&typeof parsed==='object')data=parsed;}catch{}
+ const body=typeof data.body==='string'&&data.body.trim()?data.body:'Your move.',tag=data.kind==='move'?'wordsmith-move':'wordsmith-reminder',link={url:'/wordsmith.html'};
+ // Notification delivery must not depend on a game request, login, or subscription lookup.
+ event.waitUntil((async()=>{try{await self.registration.showNotification('Wordsmith',{body,tag,renotify:true,icon:'/backoffice/wordsmith/icon-192.png',data:link});}catch{await self.registration.showNotification('Wordsmith',{body,tag,data:link});}})());
+});
 self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});const match=windows.find(client=>new URL(client.url).pathname==='/wordsmith.html');if(match)return match.focus();return self.clients.openWindow('/wordsmith.html');})());});

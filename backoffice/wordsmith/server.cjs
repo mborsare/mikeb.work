@@ -34,7 +34,14 @@ const dictionary=new Set(fs.readFileSync(path.join(__dirname,'enable1.txt'),'utf
 let push=null,vapid=null;
 try{push=require('web-push');}catch{console.warn('web-push not installed; push delivery is disabled.');}
 if(push){const file=path.join(directory,'vapid.json');if(fs.existsSync(file))vapid=JSON.parse(fs.readFileSync(file,'utf8'));else{vapid=push.generateVAPIDKeys();const fd=fs.openSync(file,'wx',0o600);fs.writeFileSync(fd,JSON.stringify(vapid));fs.fsyncSync(fd);fs.closeSync(fd);}push.setVapidDetails(process.env.WORDSMITH_PUSH_CONTACT||'https://oldbook.work',vapid.publicKey,vapid.privateKey);}
-async function deliver(player,body,kind='reminder',yourTurn){if(!push)return 0;const list=subscriptions[player]||[];let delivered=0;for(const sub of list){try{await push.sendNotification(sub,JSON.stringify({body,kind,yourTurn}),{TTL:86400,timeout:8000});delivered++;}catch(e){console.warn('Push delivery failed:',e.statusCode||'network');}}return delivered;}
+async function deliver(player,body,kind='reminder'){
+ if(!push)return 0;const list=subscriptions[player]||[];if(!list.length)return 0;const payload=JSON.stringify({body,kind});
+ // Start every device independently, including when one subscription fails synchronously.
+ const attempts=list.map(sub=>Promise.resolve().then(()=>push.sendNotification(sub,payload,{TTL:86400,timeout:8000})));
+ void Promise.allSettled(attempts).then(results=>{const expired=new Set();results.forEach((result,index)=>{if(result.status==='rejected'){const status=result.reason?.statusCode;console.warn('Push delivery failed:',status||'network');if(status===404||status===410)expired.add(list[index].endpoint);}});if(expired.size){const remaining=(subscriptions[player]||[]).filter(sub=>!expired.has(sub.endpoint));if(remaining.length!==(subscriptions[player]||[]).length){subscriptions={...subscriptions,[player]:remaining};commit('push-expired',current);}}}).catch(error=>console.warn('Push cleanup failed:',error.code||'storage'));
+ // A successful device can acknowledge a reminder while slower devices finish in the background.
+ try{await Promise.any(attempts);return 1;}catch{return 0;}
+}
 const random=()=>crypto.randomInt(0,0x100000000)/0x100000000;
 const hash=value=>crypto.createHash('sha256').update(value).digest('hex');
 function fail(status,message){return Object.assign(Error(message),{status});}
@@ -96,7 +103,7 @@ function publishDraft(id,input){
  if(!placements.length){if(liveDraft?.source===key)clearLiveDraft();return;}
  liveDraft={gameId:current.id,version:current.game.version,player:me,source:key,placements,expires:Date.now()+draftTTL};liveSerial++;broadcastDraft();
 }
-function notifyMove(state,actor,kind){const entry=state.game.history.findLast(item=>item.player===actor),name=state.players[actor].name,recipient=state.players[1-actor].id;let message=kind==='play'?name+' played for '+entry.score+'. Your move.':kind==='resign'?name+' resigned. You win.':kind==='swap'?name+' exchanged tiles. Your move.':name+' passed. Your move.';if(state.game.finished&&kind!=='resign')message=name+' played. Game complete.';void deliver(recipient,message,'move',!state.game.finished&&state.game.turn===1-actor).catch(error=>console.warn('Move notification failed:',error.message));}
+function notifyMove(state,actor,kind){const entry=state.game.history.findLast(item=>item.player===actor),name=state.players[actor].name,recipient=state.players[1-actor].id;let message=kind==='play'?name+' played for '+entry.score+'. Your move.':kind==='resign'?name+' resigned. You win.':kind==='swap'?name+' exchanged tiles. Your move.':name+' passed. Your move.';if(state.game.finished&&kind!=='resign')message=name+' played. Game complete.';void deliver(recipient,message,'move').catch(error=>console.warn('Move notification failed:',error.message));}
 async function body(req){let data='';for await(const chunk of req){data+=chunk;if(Buffer.byteLength(data)>16000)throw fail(413,'Request too large.');}try{return JSON.parse(data||'{}');}catch{throw fail(400,'Invalid request.');}}
 function send(res,status,value){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));}
 const server=http.createServer(async(req,res)=>{
@@ -137,12 +144,12 @@ const server=http.createServer(async(req,res)=>{
    // Only known browser push services; never allow subscription-driven requests to local hosts.
    let endpoint;try{endpoint=new URL(sub.endpoint);}catch{throw fail(400,'Invalid subscription.');}
    if(endpoint.protocol!=='https:'||endpoint.port||!['fcm.googleapis.com','updates.push.services.mozilla.com','web.push.apple.com'].some(host=>endpoint.hostname===host||endpoint.hostname.endsWith('.'+host))||typeof sub.keys?.auth!=='string'||typeof sub.keys?.p256dh!=='string'||sub.keys.auth.length>100||sub.keys.p256dh.length>200)throw fail(400,'Unsupported push subscription.');
-   const owner=current.players[seat(id)].id;const list=(subscriptions[owner]||[]).filter(s=>s.endpoint!==sub.endpoint);list.push({endpoint:sub.endpoint,keys:sub.keys});subscriptions={...subscriptions,[owner]:list.slice(-5)};commit('subscribe',current);send(res,200,{ok:true});return;
+   const owner=current.players[seat(id)].id,previous=subscriptions[owner]||[],saved=previous.find(item=>item.endpoint===sub.endpoint);if(saved?.keys.auth===sub.keys.auth&&saved?.keys.p256dh===sub.keys.p256dh){send(res,200,{ok:true});return;}const list=previous.filter(item=>item.endpoint!==sub.endpoint);list.push({endpoint:sub.endpoint,keys:sub.keys});subscriptions={...subscriptions,[owner]:list.slice(-5)};commit('subscribe',current);send(res,200,{ok:true});return;
   }
   if(url.pathname==='/api/wordsmith/poke'){
    const me=seat(id);if(current.players.length!==2||current.game.finished||current.game.turn===me)throw fail(409,'You can remind your opponent when it is their turn.');
    const state=structuredClone(current);state.lastPoke={by:me,at:new Date().toISOString()};commit('poke',state);
-   const target=current.players[1-me].id;const sent=push?await deliver(target,'Your move.','reminder',true):0;
+   const target=current.players[1-me].id;const sent=push?await deliver(target,'Your move.','reminder'):0;
    send(res,200,{message:sent?'Reminder sent.':'Reminder saved. Your opponent will see it when they return.'});return;
   }
   if(url.pathname==='/api/wordsmith/invite'){
