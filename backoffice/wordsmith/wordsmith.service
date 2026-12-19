@@ -1,0 +1,22 @@
+[Unit]
+Description=Wordsmith private word game
+After=network.target passkey.service
+
+[Service]
+Type=simple
+User=mikeb
+WorkingDirectory=/home/mikeb/Projects/wordsmith
+Environment=HOME=/home/mikeb
+Environment=WORDSMITH_DATA=/home/mikeb/.local/share/wordsmith
+ExecStart=/usr/bin/node /home/mikeb/Projects/wordsmith/backoffice/wordsmith/server.cjs
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/mikeb/.local/share/wordsmith
+
+[Install]
+WantedBy=multi-user.target

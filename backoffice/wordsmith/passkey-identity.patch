@@ -1,0 +1,111 @@
+--- main.go
++++ main.go
+@@ -3,6 +3,7 @@
+ import (
+ 	"bytes"
+ 	"crypto/rand"
++	"crypto/sha256"
+ 	"crypto/subtle"
+ 	"encoding/base32"
+ 	"encoding/base64"
+@@ -54,6 +55,7 @@
+ 	enrollmentUntil time.Time
+ 	pending         = map[string]Ceremony{}
+ 	sessions        = map[string]time.Time{}
++	playerSessions  = map[string]string{}
+ )
+ 
+ func token() string {
+@@ -118,6 +120,7 @@
+ 	for k, v := range sessions {
+ 		if now.After(v) {
+ 			delete(sessions, k)
++			delete(playerSessions, k)
+ 		}
+ 	}
+ }
+@@ -182,6 +185,7 @@
+ 			fail(w, 400, "Expired or invalid challenge")
+ 			return
+ 		}
++		var playerID string
+ 		if kind == "register" {
+ 			if !validEnrollment(r.Header.Get("X-Enrollment-Key")) {
+ 				fail(w, 403, "Enrollment disabled or invalid key")
+@@ -206,6 +210,7 @@
+ 				return
+ 			}
+ 			owner = next
++			playerID = fmt.Sprintf("%x", sha256.Sum256(cred.ID))
+ 			enrollment = ""
+ 			enrollmentUntil = time.Time{}
+ 		} else {
+@@ -238,14 +243,17 @@
+ 				return
+ 			}
+ 			owner = next
++			playerID = fmt.Sprintf("%x", sha256.Sum256(cred.ID))
+ 		}
+ 		if len(sessions) >= 1024 {
+ 			fail(w, 429, "Too many sessions")
+ 			return
+ 		}
+ 		delete(sessions, readCookie(r, "__Host-passkey-session"))
++		delete(playerSessions, readCookie(r, "__Host-passkey-session"))
+ 		id = token()
+ 		sessions[id] = time.Now().Add(sessionDuration)
++		playerSessions[id] = playerID
+ 		cookie(w, "__Host-passkey-session", id, int(sessionDuration.Seconds()))
+ 		w.WriteHeader(204)
+ 	}
+@@ -255,10 +263,15 @@
+ 	defer mu.Unlock()
+ 	cleanup()
+ 	if _, ok := sessions[readCookie(r, "__Host-passkey-session")]; ok {
++		w.Header().Set("X-Wordsmith-Player", playerSessions[readCookie(r, "__Host-passkey-session")])
+ 		w.WriteHeader(204)
+ 		return
+ 	}
+-	http.Redirect(w, r, "/auth/", http.StatusSeeOther)
++	login := "/auth/"
++	if strings.HasPrefix(r.Header.Get("X-Forwarded-Uri"), "/wordsmith") {
++		login = "/auth/?next=wordsmith"
++	}
++	http.Redirect(w, r, login, http.StatusSeeOther)
+ }
+ func logout(w http.ResponseWriter, r *http.Request) {
+ 	if !post(w, r) {
+@@ -267,6 +280,7 @@
+ 	mu.Lock()
+ 	defer mu.Unlock()
+ 	delete(sessions, readCookie(r, "__Host-passkey-session"))
++	delete(playerSessions, readCookie(r, "__Host-passkey-session"))
+ 	cookie(w, "__Host-passkey-session", "", -1)
+ 	w.WriteHeader(204)
+ }
+@@ -299,10 +313,11 @@
+ const status=document.getElementById('status');
+ const keyInput=document.getElementById('key');
+ const fragment=new URLSearchParams(location.hash.slice(1));
++if(fragment.has('join')&&/^[A-Za-z0-9_-]{32}$/.test(fragment.get('join'))){sessionStorage.setItem('wordsmith.invite',fragment.get('join'));history.replaceState(null,'',location.pathname+location.search);}
+ if(fragment.has('enroll')){history.replaceState(null,'',location.pathname+location.search);const invite=fragment.get('enroll');if(/^[23456789A-HJ-NP-Z]{4}(?:-[23456789A-HJ-NP-Z]{4}){5}$/.test(invite)){keyInput.value=invite;document.getElementById('login-flow').open=false;document.getElementById('enroll-flow').open=true;}}
+ function readInvite(){const raw=keyInput.value.trim();const compact=raw.replace(/[\s-]/g,'').toUpperCase();return /^[23456789A-HJ-NP-Z]{24}$/.test(compact)?compact:raw;}
+ async function post(path,key,body){const headers={'Content-Type':'application/json'};if(key)headers['X-Enrollment-Key']=key;const r=await fetch('/auth/'+path,{method:'POST',headers,body:JSON.stringify(body||{})});if(!r.ok)throw Error(await r.text());return r;}
+-async function run(kind){try{status.textContent='';const key=kind==='register'?readInvite():'';const begin=await(await post(kind+'/begin',key)).json();const credential=kind==='register'?await navigator.credentials.create({publicKey:PublicKeyCredential.parseCreationOptionsFromJSON(begin.publicKey)}):await navigator.credentials.get({publicKey:PublicKeyCredential.parseRequestOptionsFromJSON(begin.publicKey)});await post(kind+'/finish',key,credential.toJSON());location.replace('` + destination + `');}catch(e){status.textContent=e.message;}}
++async function run(kind){try{status.textContent='';const key=kind==='register'?readInvite():'';const begin=await(await post(kind+'/begin',key)).json();const credential=kind==='register'?await navigator.credentials.create({publicKey:PublicKeyCredential.parseCreationOptionsFromJSON(begin.publicKey)}):await navigator.credentials.get({publicKey:PublicKeyCredential.parseRequestOptionsFromJSON(begin.publicKey)});await post(kind+'/finish',key,credential.toJSON());location.replace(new URLSearchParams(location.search).get('next')==='wordsmith'?'/wordsmith.html':'` + destination + `');}catch(e){status.textContent=e.message;}}
+ document.getElementById('login').onclick=()=>run('login');document.getElementById('register').onclick=()=>run('register');document.getElementById('logout').onclick=async()=>{try{await post('logout');status.textContent='Signed out';}catch(e){status.textContent=e.message;}};
+ </script></html>`
+ 
+@@ -527,6 +542,7 @@
+ 		owner = next
+ 		// Session records don't identify which credential was used, so revoke all sessions.
+ 		sessions = map[string]time.Time{}
++		playerSessions = map[string]string{}
+ 		pending = map[string]Ceremony{}
+ 		enrollment = ""
+ 		enrollmentUntil = time.Time{}
+@@ -612,4 +628,3 @@
+ 	fmt.Println("Scan / tune in")
+ 	return nil
+ }
+-

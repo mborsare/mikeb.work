@@ -38,6 +38,18 @@ yarn-error.log*
 node_modules/
 vendor/
 
+# Wordsmith's QR helper and license are required at runtime.
+!/backoffice/wordsmith/vendor/
+/backoffice/wordsmith/vendor/*
+!/backoffice/wordsmith/vendor/qrcode.cjs
+!/backoffice/wordsmith/vendor/qrcode.LICENSE.txt
+
+# Private Wordsmith runtime data belongs outside the repository.
+/backoffice/wordsmith/data/
+/backoffice/wordsmith/**/games.jsonl
+/backoffice/wordsmith/**/vapid.json
+/backoffice/wordsmith/**/activity.json
+
 # Build outputs
 dist/
 build/
