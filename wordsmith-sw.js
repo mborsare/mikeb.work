@@ -7,9 +7,10 @@ async function updateTurnBadge(data){
  if(typeof self.navigator?.setAppBadge!=='function')return;
  let needed=typeof data.yourTurn==='boolean'?data.yourTurn:data.kind==='reminder'?true:undefined;
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3000);
- try{const response=await fetch('/api/wordsmith',{credentials:'same-origin',cache:'no-store',signal:controller.signal});if(response.ok){const view=await response.json();if(typeof view.phase==='string')needed=view.phase==='playing'&&view.turn===view.me;}else if(response.status===401)needed=false;}catch{}finally{clearTimeout(timer);}
+ // A background login expiry cannot disprove the server's push turn hint.
+ try{const response=await fetch('/api/wordsmith',{credentials:'same-origin',cache:'no-store',signal:controller.signal});if(response.ok){const view=await response.json();if(typeof view.phase==='string')needed=view.phase==='playing'&&view.turn===view.me;}}catch{}finally{clearTimeout(timer);}
  if(needed===undefined)return;
- try{if(needed)await self.navigator.setAppBadge();else if(typeof self.navigator.clearAppBadge==='function')await self.navigator.clearAppBadge();else await self.navigator.setAppBadge(0);}catch{}
+ try{if(needed)await self.navigator.setAppBadge(1);else if(typeof self.navigator.clearAppBadge==='function')await self.navigator.clearAppBadge();else await self.navigator.setAppBadge(0);}catch{}
 }
 self.addEventListener('push',event=>{let data={};try{data=event.data.json();}catch{}event.waitUntil(Promise.all([self.registration.showNotification('Wordsmith',{body:data.body||'Your move.',tag:data.kind==='move'?'wordsmith-move':'wordsmith-reminder',renotify:true,icon:'/backoffice/wordsmith/icon-192.png',data:{url:'/wordsmith.html'}}),updateTurnBadge(data)]));});
 self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});const match=windows.find(client=>new URL(client.url).pathname==='/wordsmith.html');if(match)return match.focus();return self.clients.openWindow('/wordsmith.html');})());});
