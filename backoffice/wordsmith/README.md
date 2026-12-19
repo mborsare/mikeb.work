@@ -36,6 +36,16 @@ Traditional 100-tile distribution, letter values and 15×15 premium-square layou
 
 Word list: https://github.com/dolph/dictionary/blob/master/enable1.txt (public-domain ENABLE). No word-service request leaves Oldbook.
 
+## Deploy
+
+Deploy the current checkout to the existing Oldbook installation from the repository root:
+
+```sh
+./deploy.sh
+```
+
+The script builds a fresh package, uploads it using the `oldbook` SSH alias, and runs the installer in an SSH terminal. Enter the Oldbook sudo password if prompted. It backs up the code, updates changed dependencies, and restarts Wordsmith. Game data stays in its separate private directory. `./deploy.sh --dry-run` checks packaging without connecting to Oldbook. The deployment uses the working tree, including edits that have not been committed. Initial passkey/Caddy setup remains a one-time step handled by `install-oldbook.sh`.
+
 ## Local verification
 
 Requires Node 20 or later. Install with `npm ci --prefix backoffice/wordsmith --ignore-scripts`. Run `node --test tests/wordsmith-engine.test.cjs tests/wordsmith-server.test.cjs` from the repository root. Tests use temporary data and a mock authentication service.
