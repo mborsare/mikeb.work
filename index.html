@@ -537,7 +537,7 @@
       justify-self: center;
     }
 
-    :is(nav button, #palette-score, #prime-tv-maximize) {
+    :is(nav button, #palette-score) {
       border: 0.12em solid currentColor;
       border-radius: 0.8em;
       font: inherit;
@@ -552,8 +552,8 @@
       padding: 0.4rem 0.75rem;
     }
 
-    :is(nav button, #palette-score, #prime-tv-maximize):hover,
-    :is(nav button, #palette-score, #prime-tv-maximize):focus-visible {
+    :is(nav button, #palette-score):hover,
+    :is(nav button, #palette-score):focus-visible {
       background: color-mix(in srgb, var(--seal) 12%, transparent);
       filter: brightness(1.25);
     }
@@ -575,7 +575,7 @@
     }
 
     a:focus-visible,
-    :is(nav button, #palette-score, #prime-tv-maximize):focus-visible {
+    :is(nav button, #palette-score):focus-visible {
       outline: 1px solid var(--seal);
       outline-offset: 2px;
     }
@@ -617,40 +617,56 @@
       cursor: grabbing;
     }
 
-    .prime-tv__bar::before {
-      content: '';
-      width: 0.5rem;
-      height: 0.5rem;
-      flex: none;
-      border-radius: 50%;
-      background: #be5656;
-      box-shadow: 0 0 0 2px rgba(190, 86, 86, 0.16);
+    .prime-tv__bar button {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.25rem 0.4rem;
+      border: 1px solid #666666;
+      border-radius: 0.25rem;
+      background: transparent;
+      color: #c0c0c0;
+      font: inherit;
+      white-space: nowrap;
+      cursor: pointer;
     }
 
-    #prime-tv-label {
+    .prime-tv__bar button:hover {
+      background: #333333;
+    }
+
+    .prime-tv__title {
       flex: 1;
       min-width: 0;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
+    }
+
+    .prime-tv__logo {
+      display: block;
+      width: 100%;
+      max-width: 12rem;
+      height: auto;
+      margin: 0;
+    }
+
+    #prime-tv-power[aria-pressed="true"] {
+      color: #e58b8b;
+    }
+
+    .prime-tv__bar button:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
+
+    .prime-tv.is-off :is(.prime-tv__video, .prime-tv__status) {
+      display: none;
     }
 
     .prime-tv__controls {
       display: flex;
       flex: none;
       gap: 0.35rem;
-    }
-
-    .prime-tv__controls button {
-      appearance: none;
-      border: 1px solid #666666;
-      border-radius: 0.25rem;
-      background: #333333;
-      color: #f0f0f0;
-      font: inherit;
-      line-height: 1;
-      padding: 0.2rem 0.45rem;
-      cursor: pointer;
+      margin-left: auto;
     }
 
     .prime-tv.is-maximized {
@@ -692,9 +708,19 @@
       }
 
       .prime-tv__bar {
+        flex-wrap: wrap;
         gap: 0.35rem;
         padding: 0.35rem 0.45rem;
         font-size: 0.75rem;
+      }
+
+      .prime-tv__title {
+        order: -1;
+        flex: 0 0 100%;
+      }
+
+      .prime-tv__controls {
+        margin-left: auto;
       }
 
       .prime-tv__status {
@@ -779,11 +805,15 @@
 <body>
   <div id="toast"></div>
   <div id="palette-disabled-overlay" aria-hidden="true"></div>
-  <section id="prime-tv" class="prime-tv" aria-label="PrimeTV broadcast" hidden data-nosnippet>
-    <div class="prime-tv__bar" tabindex="0" aria-label="Move PrimeTV with arrow keys" title="Drag to move PrimeTV">
-      <span id="prime-tv-label">PrimeTV</span>
+  <section id="prime-tv" class="prime-tv" aria-label="Miketv broadcast" hidden data-nosnippet>
+    <div class="prime-tv__bar" tabindex="0" aria-label="Move Miketv with arrow keys" title="Drag to move Miketv">
+      <span class="prime-tv__title"><img class="prime-tv__logo" src="backoffice/miketv-logo.png" alt="MIKE TV" width="1680" height="360"></span>
       <div class="prime-tv__controls">
-        <button id="prime-tv-maximize" type="button" aria-label="Maximize PrimeTV to browser width"
+        <button id="prime-tv-power" type="button" aria-label="Turn Miketv off" aria-pressed="true" title="Turn Miketv off">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v10M6 5a9 9 0 1 0 12 0"/></svg>
+          <span>On</span>
+        </button>
+        <button id="prime-tv-maximize" type="button" aria-label="Maximize Miketv to browser width"
             title="Maximize to browser width">Full width</button>
       </div>
     </div>
@@ -1139,16 +1169,16 @@
     loadDoctrineItems();
 
     // ---- Prime broadcast live player ----
-    // Always-on broadcast: play HLS directly from Caddy, no status Worker.
+    // Play HLS directly from Caddy, with a saved local power setting.
     (() => {
       const tv = document.getElementById('prime-tv');
       const video = document.getElementById('prime-tv-video');
-      const label = document.getElementById('prime-tv-label');
+      const powerBtn = document.getElementById('prime-tv-power');
       const statusLine = document.getElementById('prime-tv-status');
       const maximizeBtn = document.getElementById('prime-tv-maximize');
       const bar = tv?.querySelector('.prime-tv__bar');
 
-      if (!tv || !video || !label || !statusLine || !maximizeBtn || !bar) return;
+      if (!tv || !video || !powerBtn || !statusLine || !maximizeBtn || !bar) return;
 
       const STREAM_HREF = 'https://primebook.duckdns.org/Prime/index.m3u8';
       const HLS_JS_URL = 'https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.min.js';
@@ -1160,6 +1190,14 @@
       let maximized = false;
       let dragStart = null;
       let floatingPosition = null;
+      let powered = true;
+      let playerGeneration = 0;
+
+      try {
+        powered = localStorage.getItem('prime-tv-power') !== 'off';
+      } catch (_error) {
+        // Power still works when storage is unavailable.
+      }
 
       try {
         const savedPosition = JSON.parse(localStorage.getItem('prime-tv-position'));
@@ -1171,6 +1209,7 @@
       }
 
       function setStatus(message) {
+        if (!powered) return;
         statusLine.textContent = message;
       }
 
@@ -1210,11 +1249,10 @@
         tv.classList.add('is-live');
         tv.classList.toggle('is-maximized', maximized);
         tv.dataset.layout = 'floating';
-        label.textContent = tv.dataset.liveLabel || label.textContent;
         bar.tabIndex = maximized ? -1 : 0;
         applyFloatingPosition();
         maximizeBtn.textContent = maximized ? 'Watchman mode' : 'Full width';
-        maximizeBtn.setAttribute('aria-label', maximized ? 'Restore PrimeTV size' : 'Maximize PrimeTV to browser width');
+        maximizeBtn.setAttribute('aria-label', maximized ? 'Restore Miketv size' : 'Maximize Miketv to browser width');
         maximizeBtn.title = maximized ? 'Restore size' : 'Maximize to browser width';
       }
 
@@ -1235,6 +1273,7 @@
       }
 
       function stopPlayer() {
+        playerGeneration++;
         if (hls) {
           hls.destroy();
           hls = null;
@@ -1252,6 +1291,7 @@
         if (currentStreamHref === src && playerStarted) return;
 
         stopPlayer();
+        const generation = playerGeneration;
         currentStreamHref = src;
         playerStarted = true;
         video.muted = true;
@@ -1261,15 +1301,16 @@
         if (video.canPlayType('application/vnd.apple.mpegurl')) {
           video.src = src;
           video.play().then(() => {
-            setStatus('on air');
+            if (generation === playerGeneration) setStatus('on air');
           }).catch(() => {
-            setStatus('tap play to start');
+            if (generation === playerGeneration) setStatus('tap play to start');
           });
           return;
         }
 
         try {
           const Hls = await loadHlsJs();
+          if (!powered || generation !== playerGeneration) return;
 
           if (!Hls?.isSupported()) {
             video.src = src;
@@ -1293,13 +1334,15 @@
           hls.loadSource(src);
           hls.attachMedia(video);
           hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            if (generation !== playerGeneration) return;
             video.play().then(() => {
-              setStatus('on air');
+              if (generation === playerGeneration) setStatus('on air');
             }).catch(() => {
-              setStatus('tap play to start');
+              if (generation === playerGeneration) setStatus('tap play to start');
             });
           });
           hls.on(Hls.Events.ERROR, (_event, data) => {
+            if (generation !== playerGeneration) return;
             if (data?.details === Hls.ErrorDetails.BUFFER_STALLED_ERROR) {
               setStatus('buffering');
               hls.startLoad();
@@ -1324,10 +1367,33 @@
             stopPlayer();
           });
         } catch (error) {
-          console.warn('PrimeTV player failed:', error);
+          if (generation !== playerGeneration) return;
+          console.warn('Miketv player failed:', error);
           setStatus('player failed to load');
         }
       }
+
+      function updatePower() {
+        tv.classList.toggle('is-off', !powered);
+        tv.dataset.state = powered ? 'live' : 'off';
+        powerBtn.setAttribute('aria-pressed', String(powered));
+        powerBtn.setAttribute('aria-label', powered ? 'Turn Miketv off' : 'Turn Miketv on');
+        powerBtn.title = powerBtn.getAttribute('aria-label');
+        powerBtn.querySelector('span').textContent = powered ? 'On' : 'Off';
+        if (powered) startPlayer();
+        else stopPlayer();
+        applyFloatingPosition();
+      }
+
+      powerBtn.addEventListener('click', () => {
+        powered = !powered;
+        updatePower();
+        try {
+          localStorage.setItem('prime-tv-power', powered ? 'on' : 'off');
+        } catch (_error) {
+          // Keep the power setting for this visit if storage is unavailable.
+        }
+      });
 
       maximizeBtn.addEventListener('click', () => {
         maximized = !maximized;
@@ -1398,10 +1464,8 @@
 
       window.addEventListener('resize', applyFloatingPosition);
 
-      tv.dataset.liveLabel = 'Live';
-      tv.dataset.state = 'live';
       setPrimeTvLayout();
-      startPlayer();
+      updatePower();
       window.addEventListener('pagehide', stopPlayer, {once: true});
     })();
 
@@ -1769,6 +1833,33 @@
         );
       }
 
+      function saveOrder() {
+        try {
+          localStorage.setItem('nav-order', JSON.stringify({
+            hrefs: getLinks().map(a => a.getAttribute('href')),
+            asc
+          }));
+        } catch (_error) {
+          // Sorting still works when storage is unavailable.
+        }
+      }
+
+      try {
+        const saved = JSON.parse(localStorage.getItem('nav-order'));
+        if (Array.isArray(saved?.hrefs)) {
+          const remaining = new Map(getLinks().map(a => [a.getAttribute('href'), a]));
+          saved.hrefs.forEach(href => {
+            const link = remaining.get(href);
+            if (link) nav.appendChild(link);
+            remaining.delete(href);
+          });
+          remaining.forEach(link => nav.appendChild(link));
+          if (typeof saved.asc === 'boolean') asc = saved.asc;
+        }
+      } catch (_error) {
+        // Use the default order if saved data is missing or unavailable.
+      }
+
       sortBtn.addEventListener('click', () => {
         const links = getLinks();
 
@@ -1780,6 +1871,7 @@
 
         links.forEach(a => nav.appendChild(a));
         asc = !asc;
+        saveOrder();
       });
 
       randomBtn.addEventListener('click', () => {
@@ -1791,6 +1883,7 @@
         }
 
         links.forEach(a => nav.appendChild(a));
+        saveOrder();
       });
     })();
   </script>
