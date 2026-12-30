@@ -2642,7 +2642,7 @@ body:not(.event-charts-hidden) .trade-record.has-event-chart .record-number,body
     if(moneyFields.has(key))return moneyR(numeric(value)?(feeFields.has(key)?-value:value):null);
     if(key==='netR')return moneyR(row.netPnl);
     if(timeFields.has(key)&&numeric(value))return dateText(value,row);
-    if(key==='durationMillis')return row.type==='campaign'&&numeric(value)&&value>=0?Math.floor(value/1000)+'s':duration(value);
+    if(key==='durationMillis')return duration(value);
     if(numeric(value))return numberFormat.format(value);
     if(typeof value==='object')return JSON.stringify(value,null,2);
     return String(value);
